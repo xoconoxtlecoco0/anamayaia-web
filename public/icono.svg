@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AnamayaIA">
+  <rect width="512" height="512" rx="96" fill="#1f6b57"/>
+  <path d="M256 96c-28 62-92 92-92 168 0 52 41 92 92 92s92-40 92-92c0-76-64-106-92-168z" fill="#f6f5f1"/>
+  <path d="M256 200v140m-44-70 44 44 44-44" stroke="#1f6b57" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
