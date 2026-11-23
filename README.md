@@ -34,7 +34,7 @@ Requisitos: Node.js 20.9 o superior (se recomienda 22) y una cuenta gratuita de 
    En *Authentication → URL Configuration* agrega `http://localhost:3000` como URL permitida (y la URL de despliegue cuando exista).
 3. **Variables de entorno**: copia `.env.example` a `.env.local` y escribe la URL y la clave **anon/publishable** (*Project Settings → API*). Nunca uses la clave `service_role`.
 4. **IA gratuita** (elige una en `.env.local`):
-   - **Ollama (local, sin cuenta):** instala [Ollama](https://ollama.com), ejecuta `ollama pull llama3.2` y deja `AI_PROVIDER=ollama`.
+   - **Ollama (local, sin cuenta):** instala [Ollama](https://ollama.com), ejecuta `ollama pull qwen2.5:7b` y deja `AI_PROVIDER=ollama`.
    - **Groq / OpenRouter / Gemini:** crea una clave gratuita y pon `AI_PROVIDER` y su clave (ver `.env.example`).
 5. **Ejecutar**
    ```bash
