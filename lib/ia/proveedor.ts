@@ -80,7 +80,7 @@ export async function generarRespuesta(
   if (!MODELO_VALIDO.test(cfg.modelo)) throw new ErrorIA("IA_MODELO_INVALIDO", "Nombre de modelo inválido.", 500);
 
   const control = new AbortController();
-  const temporizador = setTimeout(() => control.abort(), Number(env.AI_TIMEOUT_MS) || 60000);
+  const temporizador = setTimeout(() => control.abort(), Number(env.AI_TIMEOUT_MS) || (proveedor === "ollama" ? 120000 : 60000));
   let respuesta: Response;
   try {
     if (proveedor === "gemini") {
