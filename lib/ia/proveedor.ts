@@ -49,7 +49,7 @@ function configuracion(p: NombreProveedor, env: Entorno): Configuracion {
     case "ollama":
       return { clave: "ollama", modelo: env.OLLAMA_MODEL ?? "llama3.2", urlBase: env.OLLAMA_BASE_URL ?? "http://localhost:11434/v1" };
     case "groq":
-      return { clave: env.GROQ_API_KEY, modelo: env.GROQ_MODEL ?? "llama-3.1-8b-instant", urlBase: "https://api.groq.com/openai/v1" };
+      return { clave: env.GROQ_API_KEY, modelo: env.GROQ_MODEL ?? "openai/gpt-oss-120b", urlBase: "https://api.groq.com/openai/v1" };
     case "openrouter":
       return { clave: env.OPENROUTER_API_KEY, modelo: env.OPENROUTER_MODEL ?? "meta-llama/llama-3.2-3b-instruct:free", urlBase: "https://openrouter.ai/api/v1" };
     case "gemini":
@@ -90,7 +90,7 @@ export async function generarRespuesta(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: peticion.sistema }] },
           contents: [{ role: "user", parts: [{ text: peticion.usuario }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 600 },
+          generationConfig: { temperature: 0.2, maxOutputTokens: 800 },
         }),
         signal: control.signal,
       });
@@ -101,7 +101,7 @@ export async function generarRespuesta(
         body: JSON.stringify({
           model: cfg.modelo,
           temperature: 0.2,
-          max_tokens: 600,
+          max_tokens: 800,
           messages: [
             { role: "system", content: peticion.sistema },
             { role: "user", content: peticion.usuario },
