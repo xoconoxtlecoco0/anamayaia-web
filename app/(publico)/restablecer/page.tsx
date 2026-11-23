@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Alerta } from "@/components/Alerta";
-import { CabeceraPublica } from "@/components/Cabecera";
+import { PlantillaAuth } from "@/components/PlantillaAuth";
 
 // Pantalla a la que llega la persona desde el enlace de recuperación del correo (RF-CTA-03).
 export default function Restablecer() {
@@ -35,27 +35,24 @@ export default function Restablecer() {
   }
 
   return (
-    <main id="contenido" className="pagina-publica">
-      <div className="tarjeta tarjeta-acceso">
-        <CabeceraPublica />
-        <h1>Crear contraseña nueva</h1>
-        {hecho ? (
-          <Alerta tipo="info">Contraseña actualizada. Te llevamos a tu espacio…</Alerta>
-        ) : listaParaCambiar ? (
-          <form onSubmit={guardar}>
-            <label htmlFor="clave">Contraseña nueva (mínimo 8 caracteres)</label>
-            <input id="clave" type="password" autoComplete="new-password" minLength={8} required value={clave} onChange={(e) => setClave(e.target.value)} />
-            <label htmlFor="repite">Repite la contraseña</label>
-            <input id="repite" type="password" autoComplete="new-password" minLength={8} required value={repite} onChange={(e) => setRepite(e.target.value)} />
-            <Alerta tipo="error">{error}</Alerta>
-            <button type="submit">Guardar contraseña</button>
-          </form>
-        ) : (
-          <Alerta tipo="aviso">
-            Abre esta página desde el enlace que te enviamos por correo. Si venció, <Link href="/recuperar">solicita uno nuevo</Link>.
-          </Alerta>
-        )}
-      </div>
-    </main>
+    <PlantillaAuth>
+      <h1>Crea una contraseña nueva</h1>
+      {hecho ? (
+        <Alerta tipo="info">Contraseña actualizada. Te llevamos a tu espacio…</Alerta>
+      ) : listaParaCambiar ? (
+        <form onSubmit={guardar}>
+          <label htmlFor="clave">Contraseña nueva (mínimo 8 caracteres)</label>
+          <input id="clave" type="password" autoComplete="new-password" minLength={8} required value={clave} onChange={(e) => setClave(e.target.value)} />
+          <label htmlFor="repite">Repite la contraseña</label>
+          <input id="repite" type="password" autoComplete="new-password" minLength={8} required value={repite} onChange={(e) => setRepite(e.target.value)} />
+          <Alerta tipo="error">{error}</Alerta>
+          <button type="submit">Guardar contraseña</button>
+        </form>
+      ) : (
+        <Alerta tipo="aviso">
+          Abre esta página desde el enlace que te enviamos por correo. Si venció, <Link href="/recuperar">solicita uno nuevo</Link>.
+        </Alerta>
+      )}
+    </PlantillaAuth>
   );
 }

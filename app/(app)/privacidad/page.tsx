@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { mensajeError, useSesion } from "@/lib/sesion";
 import { Alerta } from "@/components/Alerta";
 import { VERSION_TEXTO_CONSENTIMIENTO } from "@/lib/dominio/constantes";
+import { esInvitado } from "@/lib/dominio/invitado";
 
 interface Evento { id_consentimiento: string; finalidad: string; estado: string; fecha_evento: string }
 
@@ -119,13 +120,20 @@ export default function Privacidad() {
         <button onClick={exportar}>Descargar copia de mis datos</button>
       </section>
 
+      {esInvitado(usuario.email) ? (
+        <section className="tarjeta" aria-labelledby="t-del">
+          <h2 id="t-del">Cuenta de demostración</h2>
+          <p className="suave">La cuenta de invitado es compartida y no se puede eliminar. Crea tu propia cuenta para gestionar tus datos.</p>
+        </section>
+      ) : (
       <section className="tarjeta" aria-labelledby="t-del">
-        <h2 id="t-del">Eliminar mi cuenta</h2>
-        <p>Se borrarán tu cuenta y todos tus registros de forma definitiva. Solo se conserva un registro de auditoría mínimo, sin datos personales. No se puede deshacer.</p>
-        <label htmlFor="confirmar">Escribe ELIMINAR para confirmar</label>
-        <input id="confirmar" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} autoComplete="off" />
-        <button className="peligro" onClick={eliminarCuenta}>Eliminar mi cuenta y mis datos</button>
-      </section>
+          <h2 id="t-del">Eliminar mi cuenta</h2>
+          <p>Se borrarán tu cuenta y todos tus registros de forma definitiva. Solo se conserva un registro de auditoría mínimo, sin datos personales. No se puede deshacer.</p>
+          <label htmlFor="confirmar">Escribe ELIMINAR para confirmar</label>
+          <input id="confirmar" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} autoComplete="off" />
+          <button className="peligro" onClick={eliminarCuenta}>Eliminar mi cuenta y mis datos</button>
+        </section>
+      )}
     </>
   );
 }

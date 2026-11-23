@@ -6,16 +6,18 @@ import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { SesionContexto, type Perfil } from "@/lib/sesion";
+import { esInvitado } from "@/lib/dominio/invitado";
+import { Icono, Logo, type NombreIcono } from "@/components/Iconos";
 
-const SECCIONES = [
-  { ruta: "/inicio", etiqueta: "Inicio" },
-  { ruta: "/evaluacion", etiqueta: "Evaluación" },
-  { ruta: "/rutinas", etiqueta: "Rutinas" },
-  { ruta: "/entrenamientos", etiqueta: "Entrenamientos" },
-  { ruta: "/alimentacion", etiqueta: "Alimentación" },
-  { ruta: "/habitos", etiqueta: "Hábitos" },
-  { ruta: "/asistente", etiqueta: "Asistente" },
-  { ruta: "/privacidad", etiqueta: "Privacidad" },
+const SECCIONES: { ruta: string; etiqueta: string; icono: NombreIcono }[] = [
+  { ruta: "/inicio", etiqueta: "Inicio", icono: "inicio" },
+  { ruta: "/evaluacion", etiqueta: "Evaluación", icono: "evaluacion" },
+  { ruta: "/rutinas", etiqueta: "Rutinas", icono: "rutinas" },
+  { ruta: "/entrenamientos", etiqueta: "Entrenamientos", icono: "entrenamientos" },
+  { ruta: "/alimentacion", etiqueta: "Alimentación", icono: "alimentacion" },
+  { ruta: "/habitos", etiqueta: "Hábitos", icono: "habitos" },
+  { ruta: "/asistente", etiqueta: "Asistente", icono: "asistente" },
+  { ruta: "/privacidad", etiqueta: "Privacidad", icono: "privacidad" },
 ];
 
 // Diseño de las pantallas autenticadas: protege el acceso y carga el perfil de la persona.
@@ -63,36 +65,46 @@ export default function DisenoApp({ children }: { children: React.ReactNode }) {
 
   if (!listo || !usuario) {
     return (
-      <main id="contenido" className="pagina-publica">
+      <div className="pagina-publica">
         <p role="status">Cargando tu espacio…</p>
-      </main>
+      </div>
     );
   }
+
+  const nombre = esInvitado(usuario.email) ? "Invitado" : perfil?.alias || (usuario.email ?? "").split("@")[0];
 
   return (
     <SesionContexto.Provider value={{ usuario, perfil, recargarPerfil: () => cargarPerfil(usuario.id) }}>
       <div className="app">
         <aside className="lateral">
-          <Link className="marca" href="/inicio">AnamayaIA</Link>
+          <Link className="marca" href="/inicio"><Logo /> AnamayaIA</Link>
           <nav aria-label="Secciones principales">
             <ul>
               {SECCIONES.map((s) => (
                 <li key={s.ruta}>
-                  <Link href={s.ruta} aria-current={ruta === s.ruta ? "page" : undefined}>{s.etiqueta}</Link>
+                  <Link href={s.ruta} aria-current={ruta === s.ruta ? "page" : undefined}>
+                    <Icono nombre={s.icono} /> {s.etiqueta}
+                  </Link>
                 </li>
               ))}
             </ul>
           </nav>
-          <div>
-            <p className="suave" title={usuario.email ?? ""}>{usuario.email}</p>
+          <div className="pie-lateral">
+            <div className="usuario-caja">
+              <div className="avatar" aria-hidden="true">{nombre.charAt(0).toUpperCase()}</div>
+              <div style={{ minWidth: 0 }}>
+                <div className="nombre">{nombre}</div>
+                <div className="correo" title={usuario.email ?? ""}>{esInvitado(usuario.email) ? "Cuenta de demostración" : usuario.email}</div>
+              </div>
+            </div>
             <button
-              className="secundario"
+              className="salir"
               onClick={async () => {
                 await supabase().auth.signOut();
                 router.replace("/ingresar");
               }}
             >
-              Cerrar sesión
+              <Icono nombre="salir" /> Cerrar sesión
             </button>
           </div>
         </aside>
