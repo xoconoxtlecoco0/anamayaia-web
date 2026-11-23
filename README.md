@@ -42,6 +42,15 @@ Requisitos: Node.js 20.9 o superior (se recomienda 22) y una cuenta gratuita de 
    ```
    Abre <http://localhost:3000>, crea una cuenta, completa la evaluación y activa el asistente en *Privacidad*.
 
+## Despliegue
+
+Publicada en Vercel (plan Hobby, gratuito, solo uso no comercial): <https://anamayaia-web.vercel.app>
+Variables en Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `AI_PROVIDER`.
+Ollama solo funciona en tu equipo: en Vercel el asistente permanece desactivado (`AI_PROVIDER=none`) hasta configurar un proveedor en la nube con nivel gratuito (por ejemplo `AI_PROVIDER=groq` y `GROQ_API_KEY`).
+En Supabase (*Authentication → URL Configuration*) deben estar permitidas la URL local y la de Vercel.
+
+Para volver a publicar: `npx vercel deploy --prod`.
+
 ## Comandos
 
 | Comando | Qué hace |
