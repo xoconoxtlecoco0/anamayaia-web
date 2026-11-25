@@ -12,6 +12,8 @@ export type Entorno = Record<string, string | undefined>;
 export interface Peticion {
   sistema: string;
   usuario: string;
+  // Pide al proveedor una respuesta en formato JSON (si no lo admite, se reintenta sin esa opción).
+  json?: boolean;
 }
 
 export interface RespuestaIA {
@@ -90,7 +92,7 @@ export async function generarRespuesta(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: peticion.sistema }] },
           contents: [{ role: "user", parts: [{ text: peticion.usuario }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 800 },
+          generationConfig: { temperature: 0.3, maxOutputTokens: 900, ...(peticion.json ? { responseMimeType: "application/json" } : {}) },
         }),
         signal: control.signal,
       });
@@ -100,8 +102,9 @@ export async function generarRespuesta(
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.clave}` },
         body: JSON.stringify({
           model: cfg.modelo,
-          temperature: 0.2,
-          max_tokens: 800,
+          temperature: 0.3,
+          max_tokens: 900,
+          ...(peticion.json ? { response_format: { type: "json_object" } } : {}),
           messages: [
             { role: "system", content: peticion.sistema },
             { role: "user", content: peticion.usuario },
@@ -119,6 +122,8 @@ export async function generarRespuesta(
   } finally {
     clearTimeout(temporizador);
   }
+  // Algunos modelos no admiten el modo JSON: se reintenta una vez sin esa opción.
+  if (!respuesta.ok && respuesta.status === 400 && peticion.json) return generarRespuesta({ ...peticion, json: false }, env, fetchImpl);
   if (!respuesta.ok) throw errorPorEstado(respuesta.status);
 
   const datos = (await respuesta.json()) as Record<string, unknown>;

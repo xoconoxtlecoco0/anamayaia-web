@@ -3,15 +3,18 @@ import { createClient } from "@supabase/supabase-js";
 import { esquemaMensaje } from "@/lib/dominio/validacion";
 import { esInvitado } from "@/lib/dominio/invitado";
 import { clasificarRiesgo, extraerTerminos, respuestaSegura } from "@/lib/dominio/seguridad-ia";
+import { terminosParaRecursos, type RecursoVideo } from "@/lib/dominio/recursos";
 import { ErrorIA, generarRespuesta } from "@/lib/ia/proveedor";
 import { construirPrompt, type FuenteRecuperada, type MensajePrevio } from "@/lib/ia/prompt";
+import { aTextoPlano, interpretarRespuesta, respuestaDeSeguridad, type RespuestaEstructurada } from "@/lib/ia/respuesta";
+import { cargarContexto } from "@/lib/servidor/contexto";
 
 export const runtime = "nodejs";
 
 const json = (cuerpo: Record<string, unknown>, estado = 200) => NextResponse.json(cuerpo, { status: estado });
 
 // Punto de entrada del asistente. Orden de las comprobaciones (de menor a mayor costo):
-// sesión → perfil adulto → consentimiento → cupo de uso → riesgo → recuperación de fuentes → IA → guardado.
+// sesión → perfil adulto → consentimiento → cupo de uso → riesgo → fuentes y recursos → IA → guardado.
 export async function POST(req: NextRequest) {
   try {
     const autorizacion = req.headers.get("authorization") ?? "";
@@ -36,13 +39,15 @@ export async function POST(req: NextRequest) {
     const { data: perfil } = await db.from("perfiles_usuario").select("id_usuario").eq("id_usuario", idUsuario).maybeSingle();
     if (!perfil) return json({ error: "Completa primero tu evaluación inicial." }, 403);
 
-    // El consentimiento vigente es el último evento de la finalidad (RF-PRV-02).
-    const { data: consentimiento } = await db
-      .from("consentimientos").select("estado").eq("id_usuario", idUsuario).eq("finalidad", "procesamiento_ia")
-      .order("fecha_evento", { ascending: false }).limit(1).maybeSingle();
-    if (consentimiento?.estado !== "otorgado") {
+    // El consentimiento vigente de cada finalidad es el último evento registrado (RF-PRV-02).
+    const { data: eventos } = await db
+      .from("consentimientos").select("finalidad, estado, fecha_evento").eq("id_usuario", idUsuario)
+      .in("finalidad", ["procesamiento_ia", "personalizacion_ia"]).order("fecha_evento", { ascending: false }).limit(20);
+    const vigente = (f: string) => (eventos ?? []).find((e) => e.finalidad === f)?.estado === "otorgado";
+    if (!vigente("procesamiento_ia")) {
       return json({ error: "Activa el uso del asistente de IA en el Centro de privacidad.", codigo: "SIN_CONSENTIMIENTO" }, 403);
     }
+    const personalizar = vigente("personalizacion_ia");
 
     // Límites configurables por variables de entorno. La cuenta de invitado es compartida por muchas
     // personas, por lo que tiene un cupo diario mayor.
@@ -54,8 +59,10 @@ export async function POST(req: NextRequest) {
     const { data: cupoDia } = await db.rpc("consumir_cupo", { p_clave: "ia_dia", p_maximo: limiteDia, p_ventana_seg: 86400 });
     if (!cupoMinuto || !cupoDia) return json({ error: "Alcanzaste el límite de consultas. Inténtalo en unos minutos.", codigo: "LIMITE" }, 429);
 
-    let texto: string;
+    let estructura: RespuestaEstructurada;
     let fuentes: FuenteRecuperada[] = [];
+    let recursos: RecursoVideo[] = [];
+    let contextoUsado: string[] = [];
     const riesgo = clasificarRiesgo(mensaje);
 
     // Historial reciente de la misma conversación (máximo 6 mensajes) para dar coherencia.
@@ -68,17 +75,30 @@ export async function POST(req: NextRequest) {
     }
 
     if (riesgo) {
-      texto = respuestaSegura(riesgo);
+      estructura = respuestaDeSeguridad(respuestaSegura(riesgo));
     } else {
       const terminos = extraerTerminos(mensaje);
       if (terminos.length > 0) {
         const { data } = await db.rpc("buscar_fuentes", { p_terminos: terminos, p_max: 3 });
         fuentes = (data ?? []) as FuenteRecuperada[];
       }
-      const prompt = construirPrompt(mensaje, fuentes, historial);
-      texto = (await generarRespuesta(prompt)).texto;
+      // Los videos salen SOLO de la biblioteca curada; el modelo nunca decide ni escribe enlaces.
+      const terminosRecurso = terminosParaRecursos(mensaje);
+      if (terminosRecurso.length > 0) {
+        const { data, error } = await db.rpc("buscar_recursos", { p_terminos: terminosRecurso, p_max: 2 });
+        if (!error) recursos = (data ?? []) as RecursoVideo[];
+      }
+      let contexto: string | undefined;
+      if (personalizar) {
+        const c = await cargarContexto(db, idUsuario);
+        if (c) { contexto = c.texto; contextoUsado = c.usado; }
+      }
+      const prompt = construirPrompt(mensaje, fuentes, historial, contexto);
+      const salida = await generarRespuesta(prompt);
+      estructura = interpretarRespuesta(salida.texto, fuentes.map((f) => f.titulo));
     }
     const fundamentada = !riesgo && fuentes.length > 0;
+    const texto = aTextoPlano(estructura);
 
     // Solo se guarda cuando hay una respuesta válida: un fallo del proveedor no deja registros a medias.
     let idConv = id_conversacion ?? null;
@@ -89,17 +109,27 @@ export async function POST(req: NextRequest) {
       idConv = nueva.id_conversacion as string;
     }
     const { error: errUsuario } = await db.from("mensajes").insert({ id_conversacion: idConv, emisor: "usuario", contenido: mensaje });
-    const { data: msgAsistente, error: errAsistente } = await db.from("mensajes")
-      .insert({ id_conversacion: idConv, emisor: "asistente", contenido: texto, fundamentado: fundamentada })
+    const estructuraGuardada = { ...estructura, recursos, contexto_usado: contextoUsado };
+    let { data: msgAsistente, error: errAsistente } = await db.from("mensajes")
+      .insert({ id_conversacion: idConv, emisor: "asistente", contenido: texto, fundamentado: fundamentada, estructura: estructuraGuardada })
       .select("id_mensaje").single();
+    if (errAsistente) {
+      // Si la migración de «estructura» aún no está aplicada, se guarda solo el texto.
+      ({ data: msgAsistente, error: errAsistente } = await db.from("mensajes")
+        .insert({ id_conversacion: idConv, emisor: "asistente", contenido: texto, fundamentado: fundamentada })
+        .select("id_mensaje").single());
+    }
     if (errUsuario || errAsistente || !msgAsistente) return json({ error: "No se pudo guardar la respuesta." }, 500);
 
     if (fundamentada) {
-      await db.from("citas_mensajes").insert(fuentes.map((f) => ({ id_mensaje: msgAsistente.id_mensaje, id_fuente: f.id_fuente })));
+      await db.from("citas_mensajes").insert(fuentes.map((f) => ({ id_mensaje: msgAsistente!.id_mensaje, id_fuente: f.id_fuente })));
     }
 
     return json({
       respuesta: texto,
+      estructura,
+      recursos,
+      contexto_usado: contextoUsado,
       fundamentada,
       citas: fundamentada ? fuentes.map((f) => ({ id_fuente: f.id_fuente, titulo: f.titulo, version: f.version })) : [],
       id_conversacion: idConv,
@@ -112,6 +142,6 @@ export async function POST(req: NextRequest) {
       return json({ error: e.message, codigo: e.codigo }, e.estado);
     }
     console.error("Fallo inesperado en /api/chat", { tipo: e instanceof Error ? e.name : "desconocido" });
-    return json({ error: "No fue posible procesar la consulta." }, 500);
+    return json({ error: "No fue posible procesar la consulta.", codigo: "CHAT_FALLO" }, 500);
   }
 }

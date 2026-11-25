@@ -1,0 +1,112 @@
+"use client";
+
+import { useState } from "react";
+import { Icono, Logo } from "@/components/Iconos";
+import { VideoRecurso } from "@/components/asistente/VideoRecurso";
+import { NOMBRE_ASISTENTE, type AccionPropuesta, type RespuestaEstructurada } from "@/lib/ia/respuesta";
+import type { RecursoVideo } from "@/lib/dominio/recursos";
+
+export interface Cita { titulo: string; version: string }
+
+export interface DatosRespuesta {
+  estructura: RespuestaEstructurada;
+  recursos: RecursoVideo[];
+  contexto_usado: string[];
+  citas: Cita[];
+  fundamentada: boolean;
+}
+
+// Respuesta de la guía: tarjetas claras en lugar de un muro de texto.
+export function RespuestaAnaya({
+  datos, onPregunta, onCrearHabito,
+}: {
+  datos: DatosRespuesta;
+  onPregunta: (pregunta: string) => void;
+  onCrearHabito: (accion: AccionPropuesta) => void;
+}) {
+  const { estructura: e } = datos;
+  const [hechos, setHechos] = useState<Record<number, boolean>>({});
+
+  return (
+    <article className="anaya" aria-label={`Respuesta de ${NOMBRE_ASISTENTE}`}>
+      <header className="anaya-cabecera">
+        <Logo tam={28} />
+        <div>
+          <strong>{NOMBRE_ASISTENTE}</strong>
+          <span className="suave"> · tu guía de bienestar</span>
+        </div>
+      </header>
+
+      <p className="anaya-apertura">{e.apertura}</p>
+
+      {e.idea_central && (
+        <div className="idea">
+          <Icono nombre="destello" tam={20} />
+          <p>{e.idea_central}</p>
+        </div>
+      )}
+
+      {e.pasos.length > 0 && (
+        <section aria-label="Tu mini-plan de hoy">
+          <h3>Tu mini-plan de hoy</h3>
+          <ul className="plan">
+            {e.pasos.map((p, i) => (
+              <li key={i}>
+                <label className="paso-plan">
+                  <input type="checkbox" checked={!!hechos[i]} onChange={() => setHechos({ ...hechos, [i]: !hechos[i] })} />
+                  <span style={hechos[i] ? { textDecoration: "line-through", opacity: 0.7 } : undefined}>{p.texto}</span>
+                </label>
+                <span className={`etiqueta ${p.fuente ? "" : "general"}`}>{p.fuente ? `Fuente: ${p.fuente}` : "Idea general"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {e.acciones.length > 0 && (
+        <div className="acciones">
+          {e.acciones.map((a, i) => (
+            <button key={i} type="button" onClick={() => onCrearHabito(a)}>
+              <Icono nombre="habitos" tam={18} /> Crear hábito: {a.titulo}
+            </button>
+          ))}
+          <p className="ayuda">Solo se crea si lo confirmas.</p>
+        </div>
+      )}
+
+      {datos.recursos.length > 0 && (
+        <section aria-label="Videos recomendados">
+          <h3>Para verlo en acción</h3>
+          <div className="rejilla">
+            {datos.recursos.map((r) => <VideoRecurso key={r.id_recurso} recurso={r} />)}
+          </div>
+        </section>
+      )}
+
+      {e.requiere_profesional && (
+        <div className="alerta aviso" role="note">
+          Si esto continúa o te preocupa, lo más prudente es consultar a un profesional de la salud. Yo solo puedo darte orientación general.
+        </div>
+      )}
+
+      {e.preguntas_sugeridas.length > 0 && (
+        <div>
+          <p className="ayuda" style={{ marginBottom: 6 }}>¿Quieres seguir?</p>
+          <div className="chips">
+            {e.preguntas_sugeridas.map((q) => (
+              <button key={q} type="button" className="chip" onClick={() => onPregunta(q)}>{q}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <footer className="anaya-pie">
+        {datos.fundamentada && datos.citas.length > 0 && (
+          <span>Fuentes consultadas: {datos.citas.map((c) => `${c.titulo} (v. ${c.version})`).join(", ")}. </span>
+        )}
+        {datos.contexto_usado.length > 0 && <span>Personalizada con: {datos.contexto_usado.join(", ")}. </span>}
+        <span>Orientación general: no sustituye a un profesional de la salud.</span>
+      </footer>
+    </article>
+  );
+}

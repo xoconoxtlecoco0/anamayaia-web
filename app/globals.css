@@ -281,3 +281,33 @@ input[type="checkbox"], input[type="radio"] { width: auto; margin-right: 0.5rem;
 /* Páginas de texto y pantallas de carga */
 .contenedor { max-width: 780px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
 .pagina-publica { min-height: 100vh; display: grid; place-items: center; padding: 1rem; color: var(--texto-suave); }
+
+/* ---------- Asistente (Anaya) ---------- */
+.anaya { background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 20px; border-bottom-left-radius: 6px; padding: 1.1rem 1.2rem; max-width: 100%; display: grid; gap: 0.9rem; }
+.anaya-cabecera { display: flex; align-items: center; gap: 0.6rem; }
+.anaya-apertura { font-size: 1.05rem; margin: 0; }
+.anaya h3 { font-size: 1rem; margin: 0 0 0.4rem; }
+.idea { display: flex; gap: 0.7rem; align-items: flex-start; background: var(--primario-claro); color: var(--texto); border-radius: 14px; padding: 0.8rem 1rem; border-left: 4px solid var(--primario); }
+.idea svg { color: var(--primario-oscuro); flex: none; margin-top: 3px; }
+.idea p { margin: 0; font-weight: 600; }
+.plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.plan li { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 0.7rem 0.9rem; display: grid; gap: 0.35rem; }
+.paso-plan { display: flex; gap: 0.6rem; align-items: flex-start; font-weight: 500; margin: 0; cursor: pointer; }
+.paso-plan input { margin-top: 0.3rem; }
+.etiqueta.general { background: var(--acento-fondo); color: var(--acento); }
+.acciones button { margin-right: 0.5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+button.chip { background: var(--superficie); color: var(--primario-oscuro); border: 1px solid var(--primario); border-radius: 999px; padding: 0.45rem 0.9rem; font-weight: 550; font-size: 0.92rem; box-shadow: none; margin: 0; text-align: left; }
+button.chip:hover:not(:disabled) { background: var(--primario-claro); color: var(--primario-oscuro); transform: none; box-shadow: none; }
+.anaya-pie { font-size: 0.8rem; color: var(--texto-suave); border-top: 1px dashed var(--borde); padding-top: 0.6rem; }
+.bienvenida-chat { text-align: center; padding: 1.2rem 0.5rem; display: grid; justify-items: center; gap: 0.4rem; }
+.bienvenida-chat .chips { justify-content: center; margin-top: 0.6rem; }
+.escribiendo { display: flex; gap: 0.5rem; align-items: center; color: var(--texto-suave); }
+.video-card { margin: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
+.video-card figcaption { padding: 0.7rem 0.85rem; font-size: 0.9rem; }
+.video-marco { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.video-marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+button.video-portada { width: 100%; aspect-ratio: 16 / 9; margin: 0; border: 0; border-radius: 0; background: var(--degradado); display: grid; place-items: center; align-content: center; gap: 0.5rem; box-shadow: none; }
+button.video-portada:hover:not(:disabled) { transform: none; box-shadow: none; background: var(--degradado); filter: brightness(1.08); }
+.video-play { width: 56px; height: 56px; border-radius: 999px; background: #fff; color: #0a5c56; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+.video-etiqueta { font-size: 0.85rem; font-weight: 650; }
