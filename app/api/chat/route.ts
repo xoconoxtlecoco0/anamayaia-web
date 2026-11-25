@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { esquemaMensaje } from "@/lib/dominio/validacion";
 import { esInvitado } from "@/lib/dominio/invitado";
 import { clasificarRiesgo, extraerTerminos, respuestaSegura } from "@/lib/dominio/seguridad-ia";
-import { terminosParaRecursos, type RecursoVideo } from "@/lib/dominio/recursos";
+import { filtrarRecursosRelevantes, terminosParaRecursos, type RecursoVideo } from "@/lib/dominio/recursos";
 import { ErrorIA, generarRespuesta } from "@/lib/ia/proveedor";
 import { construirPrompt, type FuenteRecuperada, type MensajePrevio } from "@/lib/ia/prompt";
 import { aTextoPlano, interpretarRespuesta, respuestaDeSeguridad, type RespuestaEstructurada } from "@/lib/ia/respuesta";
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
       const terminosRecurso = terminosParaRecursos(mensaje);
       if (terminosRecurso.length > 0) {
         const { data, error } = await db.rpc("buscar_recursos", { p_terminos: terminosRecurso, p_max: 2 });
-        if (!error) recursos = (data ?? []) as RecursoVideo[];
+        if (!error) recursos = filtrarRecursosRelevantes((data ?? []) as RecursoVideo[]);
       }
       let contexto: string | undefined;
       if (personalizar) {

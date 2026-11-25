@@ -58,7 +58,7 @@ export function construirPrompt(
       ? " Si hay <memoria>, son preferencias que la persona aceptó que recordaras: respétalas con naturalidad sin enumerarlas."
       : "") +
     (proponerMemoria
-      ? ' Añade la clave "memoria_propuesta": una frase corta en tercera persona con UNA preferencia o meta DURADERA que la persona acaba de expresar y que ayudaría en futuras conversaciones (por ejemplo "Prefiere ejercicios de bajo impacto"). Nunca incluyas datos médicos, diagnósticos, medicamentos, contraseñas ni datos de contacto. Déjala vacía ("") si no aplica.'
+      ? ' Añade la clave "memoria_propuesta". Si la persona dice algo estable sobre sus preferencias, horarios o metas (por ejemplo "siempre entreno en casa por las mañanas" o "prefiero ejercicios suaves"), escribe ahí una frase corta en tercera persona que lo resuma (por ejemplo "Entrena en casa por las mañanas"). Si no dijo nada así, déjala vacía (""). Nunca incluyas datos médicos, diagnósticos, medicamentos, contraseñas ni datos de contacto.'
       : "");
 
   const bloqueFuentes = fundamentada

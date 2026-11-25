@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aTextoPlano, interpretarRespuesta, respuestaDeSeguridad } from "@/lib/ia/respuesta";
 import { construirPrompt } from "@/lib/ia/prompt";
-import { terminosParaRecursos, urlIncrustada } from "@/lib/dominio/recursos";
+import { filtrarRecursosRelevantes, terminosParaRecursos, urlIncrustada } from "@/lib/dominio/recursos";
 import { formatearContexto } from "@/lib/dominio/contexto-personal";
 import { generarSugerencias } from "@/lib/dominio/sugerencias";
 
@@ -122,5 +122,23 @@ describe("sugerencias para hoy", () => {
   it("ofrece ayuda con una pregunta lista cuando no hay registros recientes", () => {
     const s = generarSugerencias({ ...base, habitos: [{ id_habito: "a", nombre: "Meditar" }], registros: [] });
     expect(s[0].ruta).toContain("/asistente?pregunta=");
+  });
+});
+
+describe("relevancia de los videos", () => {
+  it("descarta palabras genéricas para no mostrar videos fuera de tema", () => {
+    const t = terminosParaRecursos("Siempre entreno en casa por las mañanas, ¿qué me recomiendas?");
+    expect(t).not.toContain("casa");
+    expect(t).not.toContain("entreno");
+  });
+  it("conserva el tema real aunque haya palabras genéricas", () => {
+    const t = terminosParaRecursos("Quiero dormir mejor, me despierto con cualquier ruido");
+    expect(t).toContain("dormir");
+    expect(t).toContain("despierto");
+    expect(t).not.toContain("ruido");
+  });
+  it("filtra recursos sin coincidencias", () => {
+    const r = (c: number) => ({ id_recurso: String(c), tipo: "video", id_externo: "x", titulo: "t", canal: "c", coincidencias: c });
+    expect(filtrarRecursosRelevantes([r(0), r(1), r(3)]).map((x) => x.coincidencias)).toEqual([1, 3]);
   });
 });

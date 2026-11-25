@@ -8,6 +8,13 @@ const PALABRAS_VACIAS = new Set([
   "los", "las", "del", "que", "por", "mas", "muy", "ser", "son", "hay", "sin",
 ]);
 
+// Palabras demasiado generales para decidir un video: por sí solas coinciden con casi todos los temas.
+const PALABRAS_GENERICAS = new Set([
+  "casa", "ejercicio", "ejercicios", "entreno", "entrenar", "entrenamiento", "minutos", "consejos", "actividad",
+  "siempre", "recomiendas", "recomendar", "ideas", "manana", "mananas", "noche", "noches", "dia", "dias", "ratos",
+  "ruido", "ruidos", "logro", "quiero", "mejorar",
+]);
+
 export function sinAcentos(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
@@ -17,7 +24,7 @@ export function terminosParaRecursos(mensaje: string, maximo = 14): string[] {
   const resultado = new Set<string>();
   for (const p of palabras) {
     const esNumero = /^\d+$/.test(p);
-    if (!esNumero && (p.length < 4 || PALABRAS_VACIAS.has(p))) continue;
+    if (!esNumero && (p.length < 4 || PALABRAS_VACIAS.has(p) || PALABRAS_GENERICAS.has(p))) continue;
     resultado.add(p);
     if (!esNumero) {
       if (p.endsWith("s") && p.length > 4) resultado.add(p.slice(0, -1));
@@ -34,6 +41,15 @@ export interface RecursoVideo {
   id_externo: string;
   titulo: string;
   canal: string;
+  coincidencias?: number;
+}
+
+// Un recurso solo se muestra si coincide en al menos un término de tema. Las palabras demasiado generales
+// («casa», «ejercicio») ya se descartan al preparar los términos de búsqueda.
+export const MIN_COINCIDENCIAS_RECURSO = 1;
+
+export function filtrarRecursosRelevantes(recursos: RecursoVideo[]): RecursoVideo[] {
+  return recursos.filter((r) => (r.coincidencias ?? 0) >= MIN_COINCIDENCIAS_RECURSO);
 }
 
 // Dirección de incrustación sin cookies de seguimiento (se carga solo cuando la persona pulsa «Reproducir»).
