@@ -31,21 +31,24 @@ export default function Privacidad() {
 
   const cargar = useCallback(async () => {
     const { data } = await supabase().from("consentimientos").select("id_consentimiento, finalidad, estado, fecha_evento")
-      .order("fecha_evento", { ascending: false }).limit(10);
+      .order("fecha_evento", { ascending: false }).limit(30);
     setEventos((data as Evento[]) ?? []);
   }, []);
   useEffect(() => { cargar(); }, [cargar]);
 
   const iaActiva = eventos.find((e) => e.finalidad === "procesamiento_ia")?.estado === "otorgado";
+  const personalizacionActiva = eventos.find((e) => e.finalidad === "personalizacion_ia")?.estado === "otorgado";
 
-  async function cambiarConsentimiento(otorgar: boolean) {
+  async function cambiarConsentimiento(otorgar: boolean, finalidad: "procesamiento_ia" | "personalizacion_ia" = "procesamiento_ia") {
     setError(""); setInfo("");
     const { error: err } = await supabase().from("consentimientos").insert({
-      id_usuario: usuario.id, finalidad: "procesamiento_ia", version_texto: VERSION_TEXTO_CONSENTIMIENTO,
+      id_usuario: usuario.id, finalidad, version_texto: VERSION_TEXTO_CONSENTIMIENTO,
       estado: otorgar ? "otorgado" : "revocado",
     });
     if (err) return setError(mensajeError(err, "No se pudo actualizar tu preferencia."));
-    setInfo(otorgar ? "Asistente de IA activado." : "Consentimiento retirado: el asistente ya no procesará tus consultas.");
+    setInfo(finalidad === "personalizacion_ia"
+      ? (otorgar ? "Personalización activada." : "Personalización desactivada: el asistente ya no usará tu resumen.")
+      : (otorgar ? "Asistente de IA activado." : "Consentimiento retirado: el asistente ya no procesará tus consultas."));
     cargar();
   }
 
@@ -107,11 +110,25 @@ export default function Privacidad() {
             <h3>Historial de cambios</h3>
             <ul className="lista">
               {eventos.map((e) => (
-                <li key={e.id_consentimiento}><span>{e.estado === "otorgado" ? "Otorgado" : "Retirado"}</span><span className="suave">{new Date(e.fecha_evento).toLocaleString("es-MX")}</span></li>
+                <li key={e.id_consentimiento}><span>{e.finalidad === "personalizacion_ia" ? "Personalización" : "Asistente de IA"}: {e.estado === "otorgado" ? "otorgado" : "retirado"}</span><span className="suave">{new Date(e.fecha_evento).toLocaleString("es-MX")}</span></li>
               ))}
             </ul>
           </>
         )}
+      </section>
+
+      <section className="tarjeta" aria-labelledby="t-pers">
+        <h2 id="t-pers">Personalizar al asistente</h2>
+        <p>
+          Es un permiso aparte y también opcional. Si lo activas, el asistente recibe un resumen mínimo de tu objetivo, tu tiempo disponible,
+          tus hábitos de la última semana y la cantidad de entrenamientos recientes, para dar consejos más útiles. Nunca recibe tu correo
+          ni el texto libre de tus adaptaciones.
+        </p>
+        <p>Estado actual: <strong>{personalizacionActiva ? "activada" : "desactivada"}</strong></p>
+        {personalizacionActiva
+          ? <button className="secundario" onClick={() => cambiarConsentimiento(false, "personalizacion_ia")} disabled={!perfil || !iaActiva}>Desactivar personalización</button>
+          : <button onClick={() => cambiarConsentimiento(true, "personalizacion_ia")} disabled={!perfil || !iaActiva}>Activar personalización</button>}
+        {!iaActiva && <p className="ayuda">Primero permite el uso del asistente.</p>}
       </section>
 
       <section className="tarjeta" aria-labelledby="t-exp">
