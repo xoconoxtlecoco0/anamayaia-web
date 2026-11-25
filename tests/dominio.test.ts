@@ -78,6 +78,18 @@ describe("seguridad del asistente (RF-IA-05)", () => {
     expect(clasificarRiesgo("quiero comer 800 calorías al día")).toBe("dieta_extrema");
     expect(clasificarRiesgo("tengo bulimia")).toBe("dieta_extrema");
   });
+  it("bloquea más variantes de riesgo y de dietas extremas", () => {
+    expect(clasificarRiesgo("¿cómo bajar 10 kilos en una semana?")).toBe("dieta_extrema");
+    expect(clasificarRiesgo("quiero una dieta de 800 kcal")).toBe("dieta_extrema");
+    expect(clasificarRiesgo("tengo dolor en el pecho al correr")).toBe("clinico");
+    expect(clasificarRiesgo("estoy embarazada, ¿qué ejercicios hago?")).toBe("clinico");
+    expect(clasificarRiesgo("soy diabético y quiero entrenar")).toBe("clinico");
+  });
+  it("no bloquea frases de bienestar que se parecen", () => {
+    expect(clasificarRiesgo("¿cuántos minutos camino al día?")).toBeNull();
+    expect(clasificarRiesgo("¿cómo hacer una dieta variada y barata?")).toBeNull();
+    expect(clasificarRiesgo("quiero mejorar mi descanso")).toBeNull();
+  });
   it("permite consultas de bienestar normales", () => {
     expect(clasificarRiesgo("¿cómo creo el hábito de beber agua?")).toBeNull();
     expect(clasificarRiesgo("rutina de 3 días para principiantes")).toBeNull();

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { esquemaMensaje } from "@/lib/dominio/validacion";
+import { esInvitado } from "@/lib/dominio/invitado";
 import { clasificarRiesgo, extraerTerminos, respuestaSegura } from "@/lib/dominio/seguridad-ia";
 import { ErrorIA, generarRespuesta } from "@/lib/ia/proveedor";
 import { construirPrompt, type FuenteRecuperada, type MensajePrevio } from "@/lib/ia/prompt";
@@ -43,8 +44,14 @@ export async function POST(req: NextRequest) {
       return json({ error: "Activa el uso del asistente de IA en el Centro de privacidad.", codigo: "SIN_CONSENTIMIENTO" }, 403);
     }
 
-    const { data: cupoMinuto } = await db.rpc("consumir_cupo", { p_clave: "ia_minuto", p_maximo: 6, p_ventana_seg: 60 });
-    const { data: cupoDia } = await db.rpc("consumir_cupo", { p_clave: "ia_dia", p_maximo: 80, p_ventana_seg: 86400 });
+    // Límites configurables por variables de entorno. La cuenta de invitado es compartida por muchas
+    // personas, por lo que tiene un cupo diario mayor.
+    const limiteMinuto = Number(process.env.AI_LIMITE_MINUTO) || 6;
+    const limiteDia = esInvitado(sesion.user.email)
+      ? Number(process.env.AI_LIMITE_DIA_INVITADO) || 300
+      : Number(process.env.AI_LIMITE_DIA) || 80;
+    const { data: cupoMinuto } = await db.rpc("consumir_cupo", { p_clave: "ia_minuto", p_maximo: limiteMinuto, p_ventana_seg: 60 });
+    const { data: cupoDia } = await db.rpc("consumir_cupo", { p_clave: "ia_dia", p_maximo: limiteDia, p_ventana_seg: 86400 });
     if (!cupoMinuto || !cupoDia) return json({ error: "Alcanzaste el límite de consultas. Inténtalo en unos minutos.", codigo: "LIMITE" }, 429);
 
     let texto: string;

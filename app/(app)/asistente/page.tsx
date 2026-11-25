@@ -82,6 +82,7 @@ export default function Asistente() {
       <h1>Asistente</h1>
       <p className="suave">Preguntas y orientación general sobre ejercicio, alimentación y hábitos, con límites claros.</p>
       <div className="alerta aviso">No diagnostica ni sustituye a profesionales de la salud. Las fuentes internas están en borrador y aún no tienen revisión clínica.</div>
+      <p className="ayuda">Privacidad: al preguntar solo se envía el texto de tu pregunta y los últimos mensajes de esta conversación. No se envían tu correo ni tus registros.</p>
 
       {consentimiento === false && (
         <Alerta tipo="aviso">
