@@ -10,6 +10,7 @@ export interface Perfil {
   alias: string | null;
   grupo_edad: "18-24" | "25-39" | "40-59" | "60+";
   objetivo_prioritario: "condicion" | "fuerza" | "habitos" | "bienestar" | null;
+  sexo?: "mujer" | "hombre" | "prefiero_no_decir" | null;
 }
 
 export interface ContextoSesion {

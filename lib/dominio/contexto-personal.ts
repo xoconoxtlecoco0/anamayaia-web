@@ -15,6 +15,9 @@ export interface DatosContexto {
   minutos?: number | null;
   habitos: HabitoResumen[];
   sesionesUltimos7: number;
+  sexo?: string | null;
+  estaturaCm?: number | null;
+  pesoKg?: number | null;
 }
 
 const OBJETIVOS: Record<string, string> = {
@@ -36,6 +39,15 @@ export function formatearContexto(d: DatosContexto): { texto: string; usado: str
   if (d.experiencia) {
     partes.push(`Experiencia con el ejercicio: ${d.experiencia}.`);
     usado.push("tu experiencia");
+  }
+  const sexo = d.sexo === "mujer" || d.sexo === "hombre" ? d.sexo : null;
+  const medidas: string[] = [];
+  if (sexo) medidas.push(`sexo: ${sexo}`);
+  if (d.estaturaCm) medidas.push(`estatura: ${d.estaturaCm} cm`);
+  if (d.pesoKg) medidas.push(`peso: ${d.pesoKg} kg`);
+  if (medidas.length > 0) {
+    partes.push(`Medidas que la persona registró (${medidas.join(", ")}).`);
+    usado.push("tus medidas");
   }
   if (d.dias && d.minutos) {
     partes.push(`Disponibilidad: ${d.dias} día(s) por semana, ${d.minutos} minutos por sesión.`);

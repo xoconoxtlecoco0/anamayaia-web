@@ -14,7 +14,7 @@ interface Evento { id_consentimiento: string; finalidad: string; estado: string;
 
 // Tablas incluidas en la exportación, con sus tablas hijas cuando existen.
 const TABLAS_EXPORTACION = [
-  "perfiles_usuario", "evaluaciones_iniciales", "preferencias_usuario",
+  "perfiles_usuario", "medidas_corporales", "evaluaciones_iniciales", "preferencias_usuario",
   "rutinas(*, rutina_detalles(*))", "sesiones_ejercicio(*, series_ejecutadas(*))",
   "planes_alimentarios(*, comidas_planeadas(*))", "registros_alimentacion",
   "habitos(*, registros_habitos(*))", "recordatorios", "consentimientos",

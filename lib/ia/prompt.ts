@@ -55,7 +55,7 @@ export function construirPrompt(
       ? "Apóyate en <fuentes> para los datos y marca la fuente de cada paso que la use; el resto son ideas generales (fuente null). No inventes fuentes."
       : "No hay fuentes revisadas para esta pregunta: usa fuente null en todos los pasos, sé prudente y en la apertura indica con naturalidad que son ideas generales.") +
     (contextoPersonal
-      ? " Si hay <contexto_personal>, úsalo para adaptar el consejo (por ejemplo, su tiempo disponible o sus hábitos) sin repetirlo literalmente ni revelar datos innecesarios."
+      ? " Si hay <contexto_personal>, úsalo para adaptar el consejo (por ejemplo, su tiempo disponible o sus hábitos) sin repetirlo literalmente ni revelar datos innecesarios. Si trae sexo, estatura o peso, úsalos solo para ajustar de forma general el tipo, la intensidad y la progresión del ejercicio o de las ideas de comida; nunca calcules calorías ni IMC, no menciones cifras de su cuerpo salvo que la persona las pregunte y no juzgues su cuerpo."
       : "") +
     (recuerdos.length > 0
       ? " Si hay <memoria>, son preferencias que la persona aceptó que recordaras: respétalas con naturalidad sin enumerarlas."
