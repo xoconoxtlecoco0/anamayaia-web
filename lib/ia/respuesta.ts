@@ -6,29 +6,37 @@ import { z } from "zod";
 
 export const NOMBRE_ASISTENTE = "Anaya";
 
+// Los modelos a veces devuelven null, listas largas o textos muy extensos: en lugar de rechazar toda la
+// respuesta, se normaliza (null → vacío, se recortan listas y textos) para aprovecharla.
+const texto = (max: number) => z.string().trim().transform((v) => v.slice(0, max));
+const textoOpcional = (max: number) => z.string().trim().nullish().transform((v) => (v ?? "").slice(0, max));
+const lista = <T extends z.ZodTypeAny>(item: T, max: number) =>
+  z.array(z.unknown()).nullish().transform((arr) =>
+    (arr ?? []).flatMap((x) => { const r = item.safeParse(x); return r.success ? [r.data as z.infer<T>] : []; }).slice(0, max));
+
 const esquemaPaso = z.object({
-  texto: z.string().trim().min(1).max(320),
-  fuente: z.string().trim().max(160).nullable().optional(),
+  texto: texto(320).refine((v) => v.length > 0),
+  fuente: z.string().trim().max(160).nullish().transform((v) => v ?? null),
 });
 
 const esquemaAccion = z.object({
   tipo: z.literal("crear_habito"),
   titulo: z.string().trim().min(2).max(100),
-  tipo_medicion: z.enum(["check", "cantidad", "duracion"]).default("check"),
-  unidad: z.string().trim().max(30).optional().default(""),
+  tipo_medicion: z.enum(["check", "cantidad", "duracion"]).nullish().transform((v) => v ?? "check"),
+  unidad: textoOpcional(30),
 });
 
 export const esquemaRespuesta = z.object({
-  apertura: z.string().trim().min(1).max(500),
-  idea_central: z.string().trim().max(500).optional().default(""),
-  pasos: z.array(esquemaPaso).max(3).optional().default([]),
-  acciones: z.array(esquemaAccion).max(2).optional().default([]),
-  preguntas_sugeridas: z.array(z.string().trim().min(3).max(120)).max(3).optional().default([]),
-  requiere_profesional: z.boolean().optional().default(false),
+  apertura: texto(500).refine((v) => v.length > 0),
+  idea_central: textoOpcional(500),
+  pasos: lista(esquemaPaso, 3),
+  acciones: lista(esquemaAccion, 2),
+  preguntas_sugeridas: lista(z.string().trim().min(3).max(120), 3),
+  requiere_profesional: z.boolean().nullish().transform((v) => v ?? false),
 });
 
 export type RespuestaEstructurada = z.infer<typeof esquemaRespuesta>;
-export type AccionPropuesta = z.infer<typeof esquemaAccion>;
+export type AccionPropuesta = { tipo: "crear_habito"; titulo: string; tipo_medicion: "check" | "cantidad" | "duracion"; unidad: string };
 
 // Quita enlaces y marcas de formato que el modelo pudiera haber escrito dentro de los textos.
 function limpiar(texto: string): string {
@@ -67,8 +75,12 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
       requiere_profesional: r.requiere_profesional,
     };
   }
+  // Si parece JSON pero no se pudo usar, nunca se muestra el JSON en bruto.
+  const pareceJson = salida.trim().startsWith("{") || salida.includes("```");
   return {
-    apertura: limpiar(salida).slice(0, 500) || "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?",
+    apertura: pareceJson
+      ? "No pude preparar bien la respuesta esta vez. ¿Puedes intentarlo de nuevo o reformular tu pregunta?"
+      : limpiar(salida).slice(0, 500) || "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?",
     idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], requiere_profesional: false,
   };
 }

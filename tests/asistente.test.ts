@@ -38,6 +38,22 @@ describe("interpretación de la respuesta estructurada", () => {
     const r = interpretarRespuesta(JSON.stringify({ apertura: "ok", pasos: [1, 2, 3, 4].map((n) => ({ texto: `p${n}` })) }), titulos);
     expect(r.pasos.length).toBeLessThanOrEqual(3);
   });
+  it("tolera valores null y listas largas del modelo", () => {
+    const r = interpretarRespuesta(JSON.stringify({
+      apertura: "Hola", idea_central: null, pasos: [{ texto: "a", fuente: null }, { texto: "b" }, { texto: "c" }, { texto: "d" }],
+      acciones: null, preguntas_sugeridas: ["¿Y si me despierto de noche?", null, 5], requiere_profesional: null,
+    }), titulos);
+    expect(r.pasos).toHaveLength(3);
+    expect(r.acciones).toEqual([]);
+    expect(r.idea_central).toBe("");
+    expect(r.preguntas_sugeridas).toEqual(["¿Y si me despierto de noche?"]);
+    expect(r.requiere_profesional).toBe(false);
+  });
+  it("nunca muestra JSON en bruto cuando no se puede interpretar", () => {
+    const r = interpretarRespuesta('{ "apertura": "Hola", "pasos": [ { "texto": ', titulos);
+    expect(r.apertura).not.toContain("{");
+    expect(r.apertura).toContain("intentarlo de nuevo");
+  });
   it("degrada con elegancia cuando no es JSON", () => {
     const r = interpretarRespuesta("Respuesta en texto normal sin formato.", titulos);
     expect(r.apertura).toContain("Respuesta en texto normal");
