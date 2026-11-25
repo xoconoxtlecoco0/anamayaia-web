@@ -184,3 +184,22 @@ describe("consejo conversacional", () => {
     expect(aTextoPlano(r)).toContain("Idea antigua");
   });
 });
+
+describe("alcance y videos", () => {
+  it("fuera de alcance vacía plan, acciones y recuerdo", () => {
+    const r = interpretarRespuesta(JSON.stringify({
+      apertura: "Ese tema queda fuera de lo que puedo ayudar.", consejo: "Cuéntame sobre tu descanso.",
+      pasos: [{ texto: "x" }], acciones: [{ tipo: "crear_habito", titulo: "y", tipo_medicion: "check" }],
+      memoria_propuesta: "z", fuera_de_alcance: true,
+    }), []);
+    expect(r.fuera_de_alcance).toBe(true);
+    expect(r.pasos).toEqual([]);
+    expect(r.acciones).toEqual([]);
+    expect(r.memoria_propuesta).toBe("");
+  });
+  it("con muchos términos se exigen dos coincidencias de video", () => {
+    const v = (c: number) => ({ id_recurso: "a", tipo: "youtube", id_externo: "x", titulo: "t", canal: "c", coincidencias: c });
+    expect(filtrarRecursosRelevantes([v(1), v(2)], 12).map((x) => x.coincidencias)).toEqual([2]);
+    expect(filtrarRecursosRelevantes([v(1), v(2)], 4).map((x) => x.coincidencias)).toEqual([1, 2]);
+  });
+});

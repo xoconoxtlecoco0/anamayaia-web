@@ -47,6 +47,8 @@ export const esquemaRespuesta = z.object({
   // Recuerdo que la IA sugiere guardar (solo se muestra si hay permiso y la persona confirma).
   memoria_propuesta: textoOpcional(200),
   requiere_profesional: z.boolean().nullish().transform((v) => v ?? false).catch(false),
+  // true cuando el mensaje no trata de bienestar o no se entiende: no se agregan plan, hábitos ni videos.
+  fuera_de_alcance: z.boolean().nullish().transform((v) => v ?? false).catch(false),
 });
 
 export type RespuestaEstructurada = z.infer<typeof esquemaRespuesta>;
@@ -86,19 +88,21 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
   const resultado = candidato ? esquemaRespuesta.safeParse(candidato) : null;
   if (resultado?.success) {
     const r = resultado.data;
+    const fuera = r.fuera_de_alcance;
     return {
       apertura: limpiar(r.apertura),
       consejo: limpiarParrafos(r.consejo),
       idea_central: limpiar(r.idea_central),
-      pasos: r.pasos.map((p) => ({
+      pasos: (fuera ? [] : r.pasos).map((p) => ({
         texto: limpiar(p.texto),
         // Solo se acepta como fuente un título que realmente se entregó al modelo (RF-IA-03).
         fuente: p.fuente && titulosFuentes.includes(p.fuente) ? p.fuente : null,
       })),
-      acciones: r.acciones.map((a) => ({ ...a, titulo: limpiar(a.titulo), unidad: limpiar(a.unidad) })),
+      acciones: (fuera ? [] : r.acciones).map((a) => ({ ...a, titulo: limpiar(a.titulo), unidad: limpiar(a.unidad) })),
       preguntas_sugeridas: r.preguntas_sugeridas.map(limpiar).filter(Boolean),
-      memoria_propuesta: limpiar(r.memoria_propuesta),
+      memoria_propuesta: fuera ? "" : limpiar(r.memoria_propuesta),
       requiere_profesional: r.requiere_profesional,
+      fuera_de_alcance: fuera,
     };
   }
   // Si parece JSON pero no se pudo usar, nunca se muestra el JSON en bruto.
@@ -107,7 +111,7 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
     apertura: pareceJson
       ? MENSAJE_NO_INTERPRETADA
       : limpiar(salida).slice(0, 500) || "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?",
-    consejo: "", idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], memoria_propuesta: "", requiere_profesional: false,
+    consejo: "", idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], memoria_propuesta: "", requiere_profesional: false, fuera_de_alcance: false,
   };
 }
 
@@ -123,7 +127,7 @@ export function aTextoPlano(r: RespuestaEstructurada): string {
 // Respuesta estructurada para los mensajes de seguridad (no pasan por el modelo).
 export function respuestaDeSeguridad(texto: string): RespuestaEstructurada {
   return {
-    apertura: texto, consejo: "", idea_central: "", pasos: [], acciones: [], memoria_propuesta: "", requiere_profesional: true,
+    apertura: texto, consejo: "", idea_central: "", pasos: [], acciones: [], memoria_propuesta: "", requiere_profesional: true, fuera_de_alcance: false,
     preguntas_sugeridas: ["¿Qué hábitos generales puedo cuidar cada día?", "¿Cómo puedo empezar a moverme poco a poco?"],
   };
 }

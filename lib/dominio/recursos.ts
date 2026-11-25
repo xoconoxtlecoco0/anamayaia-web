@@ -48,8 +48,11 @@ export interface RecursoVideo {
 // («casa», «ejercicio») ya se descartan al preparar los términos de búsqueda.
 export const MIN_COINCIDENCIAS_RECURSO = 1;
 
-export function filtrarRecursosRelevantes(recursos: RecursoVideo[]): RecursoVideo[] {
-  return recursos.filter((r) => (r.coincidencias ?? 0) >= MIN_COINCIDENCIAS_RECURSO);
+// Si el mensaje aporta muchos términos (preguntas largas y específicas), una sola coincidencia suele ser
+// casualidad: se exigen dos.
+export function filtrarRecursosRelevantes(recursos: RecursoVideo[], totalTerminos = 0): RecursoVideo[] {
+  const minimo = totalTerminos >= 10 ? MIN_COINCIDENCIAS_RECURSO + 1 : MIN_COINCIDENCIAS_RECURSO;
+  return recursos.filter((r) => (r.coincidencias ?? 0) >= minimo);
 }
 
 // Dirección de incrustación sin cookies de seguimiento (se carga solo cuando la persona pulsa «Reproducir»).

@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
       const terminosRecurso = terminosParaRecursos(mensaje);
       if (terminosRecurso.length > 0) {
         const { data, error } = await db.rpc("buscar_recursos", { p_terminos: terminosRecurso, p_max: 2 });
-        if (!error) recursos = filtrarRecursosRelevantes((data ?? []) as RecursoVideo[]);
+        if (!error) recursos = filtrarRecursosRelevantes((data ?? []) as RecursoVideo[], terminosRecurso.length);
       }
       let contexto: string | undefined;
       if (personalizar) {
@@ -114,6 +114,8 @@ export async function POST(req: NextRequest) {
       if (estructura.apertura === MENSAJE_NO_INTERPRETADA) {
         estructura = interpretarRespuesta((await generarRespuesta(prompt)).texto, titulos);
       }
+      // Fuera del alcance de bienestar no se muestran videos ni fuentes.
+      if (estructura.fuera_de_alcance) { recursos = []; fuentes = []; }
       // Un recuerdo propuesto solo se acepta si cumple las reglas de seguridad de la memoria.
       if (!proponerMemoria) estructura.memoria_propuesta = "";
       else {
