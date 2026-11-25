@@ -32,12 +32,19 @@ const FORMATO =
   '"requiere_profesional" (true solo si conviene consultar a un profesional por síntomas persistentes o situaciones clínicas). ' +
   "Sé breve: no repitas el mismo contenido en varias claves.";
 
+export interface OpcionesPrompt {
+  contextoPersonal?: string;
+  recuerdos?: string[]; // recuerdos que la persona aprobó guardar (solo con permiso de memoria)
+  proponerMemoria?: boolean; // si es true, la IA puede sugerir un recuerdo nuevo
+}
+
 export function construirPrompt(
   mensaje: string,
   fuentes: FuenteRecuperada[],
   historial: MensajePrevio[],
-  contextoPersonal?: string,
+  opciones: OpcionesPrompt = {},
 ) {
+  const { contextoPersonal, recuerdos = [], proponerMemoria = false } = opciones;
   const fundamentada = fuentes.length > 0;
   const sistema =
     `${REGLAS} ${FORMATO} ` +
@@ -46,15 +53,25 @@ export function construirPrompt(
       : "No hay fuentes revisadas para esta pregunta: usa fuente null en todos los pasos, sé prudente y en la apertura indica con naturalidad que son ideas generales.") +
     (contextoPersonal
       ? " Si hay <contexto_personal>, úsalo para adaptar el consejo (por ejemplo, su tiempo disponible o sus hábitos) sin repetirlo literalmente ni revelar datos innecesarios."
+      : "") +
+    (recuerdos.length > 0
+      ? " Si hay <memoria>, son preferencias que la persona aceptó que recordaras: respétalas con naturalidad sin enumerarlas."
+      : "") +
+    (proponerMemoria
+      ? ' Añade la clave "memoria_propuesta": una frase corta en tercera persona con UNA preferencia o meta DURADERA que la persona acaba de expresar y que ayudaría en futuras conversaciones (por ejemplo "Prefiere ejercicios de bajo impacto"). Nunca incluyas datos médicos, diagnósticos, medicamentos, contraseñas ni datos de contacto. Déjala vacía ("") si no aplica.'
       : "");
 
   const bloqueFuentes = fundamentada
     ? `<fuentes>\n${fuentes.map((f) => `[${f.titulo}] (versión ${f.version}): ${f.contenido}`).join("\n")}\n</fuentes>\n\n`
     : "";
   const bloqueContexto = contextoPersonal ? `<contexto_personal>\n${contextoPersonal}\n</contexto_personal>\n\n` : "";
+  const bloqueMemoria =
+    recuerdos.length > 0
+      ? `<memoria>\n${recuerdos.map((r) => `- ${r.replace(/[\r\n<>]/g, " ").slice(0, 200)}`).join("\n")}\n</memoria>\n\n`
+      : "";
   const bloqueHistorial =
     historial.length > 0
       ? `<historial>\n${historial.map((m) => `${m.emisor === "usuario" ? "Persona" : "Asistente"}: ${m.contenido}`).join("\n")}\n</historial>\n\n`
       : "";
-  return { sistema, usuario: `${bloqueFuentes}${bloqueContexto}${bloqueHistorial}Pregunta de la persona:\n${mensaje}`, json: true as const };
+  return { sistema, usuario: `${bloqueFuentes}${bloqueContexto}${bloqueMemoria}${bloqueHistorial}Pregunta de la persona:\n${mensaje}`, json: true as const };
 }

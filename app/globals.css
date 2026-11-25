@@ -311,3 +311,6 @@ button.video-portada { width: 100%; aspect-ratio: 16 / 9; margin: 0; border: 0; 
 button.video-portada:hover:not(:disabled) { transform: none; box-shadow: none; background: var(--degradado); filter: brightness(1.08); }
 .video-play { width: 56px; height: 56px; border-radius: 999px; background: #fff; color: #0a5c56; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
 .video-etiqueta { font-size: 0.85rem; font-weight: 650; }
+
+.memoria-propuesta { background: var(--aviso-fondo); border: 1px dashed #d9a441; border-radius: 14px; padding: 0.8rem 1rem; }
+.recuerdo { display: grid; gap: 0.4rem; width: 100%; }

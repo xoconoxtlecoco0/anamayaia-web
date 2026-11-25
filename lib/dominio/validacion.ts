@@ -55,6 +55,9 @@ export const esquemaHabito = z.object({
 export const esquemaMensaje = z.object({
   mensaje: z.string().trim().min(1, "Escribe tu pregunta.").max(1500, "Máximo 1500 caracteres."),
   id_conversacion: z.string().uuid().nullable().optional(),
+  // Conversación temporal: no se guarda nada en el servidor. El historial reciente lo aporta el cliente.
+  temporal: z.boolean().optional(),
+  historial: z.array(z.object({ emisor: z.enum(["usuario", "asistente"]), contenido: z.string().max(1500) })).max(6).optional(),
 });
 
 // Devuelve el primer mensaje de error legible o null si los datos son válidos.

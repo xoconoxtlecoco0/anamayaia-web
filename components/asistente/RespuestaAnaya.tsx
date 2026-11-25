@@ -18,14 +18,18 @@ export interface DatosRespuesta {
 
 // Respuesta de la guía: tarjetas claras en lugar de un muro de texto.
 export function RespuestaAnaya({
-  datos, onPregunta, onCrearHabito,
+  datos, onPregunta, onCrearHabito, onGuardarMemoria,
 }: {
   datos: DatosRespuesta;
   onPregunta: (pregunta: string) => void;
   onCrearHabito: (accion: AccionPropuesta) => void;
+  // Devuelve un mensaje de error o null si se guardó. Solo se ofrece cuando hay permiso de memoria.
+  onGuardarMemoria?: (texto: string) => Promise<string | null>;
 }) {
   const { estructura: e } = datos;
   const [hechos, setHechos] = useState<Record<number, boolean>>({});
+  const [estadoMemoria, setEstadoMemoria] = useState<"pendiente" | "guardada" | "descartada">("pendiente");
+  const [errorMemoria, setErrorMemoria] = useState("");
 
   return (
     <article className="anaya" aria-label={`Respuesta de ${NOMBRE_ASISTENTE}`}>
@@ -71,6 +75,24 @@ export function RespuestaAnaya({
             </button>
           ))}
           <p className="ayuda">Solo se crea si lo confirmas.</p>
+        </div>
+      )}
+
+      {e.memoria_propuesta && onGuardarMemoria && estadoMemoria !== "descartada" && (
+        <div className="memoria-propuesta" role="group" aria-label="Propuesta de recuerdo">
+          {estadoMemoria === "guardada" ? (
+            <p style={{ margin: 0 }}>Listo, lo recordaré: «{e.memoria_propuesta}». Puedes verlo o borrarlo en Privacidad.</p>
+          ) : (
+            <>
+              <p style={{ margin: "0 0 6px" }}><strong>¿Quieres que lo recuerde?</strong> «{e.memoria_propuesta}»</p>
+              <button type="button" onClick={async () => {
+                const err = await onGuardarMemoria(e.memoria_propuesta);
+                if (err) setErrorMemoria(err); else setEstadoMemoria("guardada");
+              }}>Sí, recordarlo</button>
+              <button type="button" className="secundario" onClick={() => setEstadoMemoria("descartada")}>No, gracias</button>
+              {errorMemoria && <p role="alert" className="ayuda" style={{ color: "var(--peligro)" }}>{errorMemoria}</p>}
+            </>
+          )}
         </div>
       )}
 

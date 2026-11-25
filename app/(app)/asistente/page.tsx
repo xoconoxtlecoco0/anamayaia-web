@@ -9,6 +9,7 @@ import { Icono, Logo } from "@/components/Iconos";
 import { RespuestaAnaya, type Cita, type DatosRespuesta } from "@/components/asistente/RespuestaAnaya";
 import { NOMBRE_ASISTENTE, type AccionPropuesta, type RespuestaEstructurada } from "@/lib/ia/respuesta";
 import type { RecursoVideo } from "@/lib/dominio/recursos";
+import { MAX_RECUERDOS, validarMemoria } from "@/lib/dominio/memoria";
 
 interface Mensaje {
   id: string;
@@ -31,6 +32,8 @@ const PREGUNTAS_INICIALES = [
 export default function Asistente() {
   const { usuario } = useSesion();
   const [consentimiento, setConsentimiento] = useState<boolean | null>(null);
+  const [memoriaActiva, setMemoriaActiva] = useState(false);
+  const [temporal, setTemporal] = useState(false);
   const [conversaciones, setConversaciones] = useState<Conversacion[]>([]);
   const [activa, setActiva] = useState<string | null>(null);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -42,9 +45,11 @@ export default function Asistente() {
 
   const cargarConversaciones = useCallback(async () => {
     const cliente = supabase();
-    const { data: c } = await cliente.from("consentimientos").select("estado").eq("finalidad", "procesamiento_ia")
-      .order("fecha_evento", { ascending: false }).limit(1).maybeSingle();
-    setConsentimiento(c?.estado === "otorgado");
+    const { data: cs } = await cliente.from("consentimientos").select("finalidad, estado")
+      .in("finalidad", ["procesamiento_ia", "memoria_ia"]).order("fecha_evento", { ascending: false }).limit(20);
+    const vigente = (f: string) => (cs ?? []).find((c) => c.finalidad === f)?.estado === "otorgado";
+    setConsentimiento(vigente("procesamiento_ia"));
+    setMemoriaActiva(vigente("memoria_ia"));
     const { data } = await cliente.from("conversaciones").select("id_conversacion, titulo").order("creada_en", { ascending: false }).limit(30);
     setConversaciones((data as Conversacion[]) ?? []);
   }, []);
@@ -93,7 +98,12 @@ export default function Asistente() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
-        body: JSON.stringify({ mensaje: limpio, id_conversacion: activa }),
+        body: JSON.stringify(temporal
+          ? {
+              mensaje: limpio, temporal: true,
+              historial: mensajes.slice(-6).map((m) => ({ emisor: m.emisor, contenido: m.texto.slice(0, 1500) })),
+            }
+          : { mensaje: limpio, id_conversacion: activa }),
       });
       const cuerpo = await res.json();
       // Si falla el proveedor no se muestra ninguna respuesta ficticia (RF-IA-12).
@@ -103,8 +113,10 @@ export default function Asistente() {
         id: `a-${Date.now()}`, emisor: "asistente", texto: cuerpo.respuesta, fundamentado: cuerpo.fundamentada, citas,
         datos: { estructura: cuerpo.estructura, recursos: cuerpo.recursos ?? [], contexto_usado: cuerpo.contexto_usado ?? [], citas, fundamentada: cuerpo.fundamentada },
       }]);
-      if (!activa) setActiva(cuerpo.id_conversacion);
-      cargarConversaciones();
+      if (!temporal) {
+        if (!activa) setActiva(cuerpo.id_conversacion);
+        cargarConversaciones();
+      }
     } catch (ex) {
       setError(ex instanceof Error ? ex.message : "Error del asistente.");
       setPregunta(limpio);
@@ -117,12 +129,34 @@ export default function Asistente() {
   // Las acciones propuestas por la IA solo se ejecutan si la persona las confirma (RN-03).
   async function crearHabito(a: AccionPropuesta) {
     setError(""); setInfo("");
-    if (!window.confirm(`¿Crear el hábito «${a.titulo}» en tu espacio?`)) return;
+    const resumen = { titulo: a.titulo, tipo_medicion: a.tipo_medicion };
+    if (!window.confirm(`¿Crear el hábito «${a.titulo}» en tu espacio?`)) {
+      await supabase().from("propuestas_ia").insert({ id_usuario: usuario.id, tipo_cambio: "crear_habito", resumen_cambio: resumen, estado: "rechazada" });
+      return;
+    }
     const { error: err } = await supabase().from("habitos").insert({
       id_usuario: usuario.id, nombre: a.titulo, tipo_medicion: a.tipo_medicion, unidad: a.unidad ?? "", meta: null,
     });
     if (err) return setError("No se pudo crear el hábito. Inténtalo desde la sección Hábitos.");
+    // Queda constancia de la acción que la persona aceptó (RF-PRV-04, RN-03).
+    await supabase().from("propuestas_ia").insert({
+      id_usuario: usuario.id, tipo_cambio: "crear_habito", resumen_cambio: resumen, estado: "aceptada", confirmada_en: new Date().toISOString(),
+    });
     setInfo(`Hábito «${a.titulo}» creado. Puedes verlo en Hábitos.`);
+  }
+
+  // Guarda un recuerdo solo después de que la persona lo confirma y si cumple las reglas de seguridad.
+  async function guardarMemoria(texto: string): Promise<string | null> {
+    const v = validarMemoria(texto);
+    if (!v.ok) return v.motivo;
+    const cliente = supabase();
+    const { count } = await cliente.from("memorias_ia").select("*", { count: "exact", head: true }).is("eliminada_en", null);
+    if ((count ?? 0) >= MAX_RECUERDOS) return `Ya tienes ${MAX_RECUERDOS} recuerdos. Borra alguno en Privacidad para guardar otro.`;
+    const { data: cons } = await cliente.from("consentimientos").select("id_consentimiento, estado")
+      .eq("finalidad", "memoria_ia").order("fecha_evento", { ascending: false }).limit(1).maybeSingle();
+    if (!cons || cons.estado !== "otorgado") return "Activa la memoria en Privacidad para guardar recuerdos.";
+    const { error: err } = await cliente.from("memorias_ia").insert({ id_usuario: usuario.id, contenido: v.texto, consentimiento_id: cons.id_consentimiento });
+    return err ? "No se pudo guardar el recuerdo." : null;
   }
 
   async function eliminar(id: string) {
@@ -181,7 +215,7 @@ export default function Asistente() {
             m.emisor === "usuario" ? (
               <div key={m.id} className="burbuja usuario">{m.texto}</div>
             ) : m.datos ? (
-              <RespuestaAnaya key={m.id} datos={m.datos} onPregunta={enviar} onCrearHabito={crearHabito} />
+              <RespuestaAnaya key={m.id} datos={m.datos} onPregunta={enviar} onCrearHabito={crearHabito} onGuardarMemoria={memoriaActiva && !temporal ? guardarMemoria : undefined} />
             ) : (
               <div key={m.id} className="burbuja asistente">
                 <div>{m.texto}</div>
@@ -201,6 +235,12 @@ export default function Asistente() {
           <label htmlFor="pregunta">Tu pregunta</label>
           <textarea id="pregunta" value={pregunta} maxLength={1500} disabled={consentimiento === false}
             onChange={(e) => setPregunta(e.target.value)} placeholder="Ej.: ¿Cómo puedo mantener la constancia con mis hábitos?" />
+          <div className="fila-check">
+            <input id="temporal" type="checkbox" checked={temporal} onChange={(e) => { setTemporal(e.target.checked); setActiva(null); setMensajes([]); }} />
+            <label htmlFor="temporal" style={{ fontWeight: 400, margin: 0 }}>
+              Conversación temporal: no se guarda y Anaya no propone recuerdos.
+            </label>
+          </div>
           <Alerta tipo="error">{error}</Alerta>
           <button type="submit" disabled={enviando || !pregunta.trim() || consentimiento === false}>
             {enviando ? "Consultando…" : "Preguntar"}

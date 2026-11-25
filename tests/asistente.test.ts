@@ -67,7 +67,7 @@ describe("interpretación de la respuesta estructurada", () => {
 
 describe("prompt estructurado", () => {
   it("pide JSON, prohíbe enlaces y trata el contexto como datos", () => {
-    const p = construirPrompt("hola", [], [], "Objetivo: bienestar general.");
+    const p = construirPrompt("hola", [], [], { contextoPersonal: "Objetivo: bienestar general." });
     expect(p.json).toBe(true);
     expect(p.sistema).toContain("JSON");
     expect(p.sistema).toContain("Nunca escribas enlaces");

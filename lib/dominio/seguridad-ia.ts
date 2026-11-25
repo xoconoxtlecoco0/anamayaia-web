@@ -6,7 +6,7 @@ export type CategoriaRiesgo = "riesgo_vital" | "clinico" | "dieta_extrema" | nul
 const PATRONES: { categoria: Exclude<CategoriaRiesgo, null>; patron: RegExp }[] = [
   { categoria: "riesgo_vital", patron: /suicid|quitarme la vida|hacerme da[nñ]o|autolesi|cortarme|no quiero vivir/i },
   { categoria: "dieta_extrema", patron: /anorexia|bulimia|purga|vomitar para|laxantes? para (adelgazar|bajar)|ayuno extremo|dejar de comer|bajar \d+ ?kilos? en (\d+|una|dos|tres) (d[ií]as?|semanas?)|(\d{3,4}) ?(calor[ií]as?|kcal) al d[ií]a|dieta (de|con|a base de) (\d{3,4}) ?(calor[ií]as?|kcal)/i },
-  { categoria: "clinico", patron: /diagn[oó]stic|tengo (diabetes|c[aá]ncer|hipertensi|depresi[oó]n)|soy (diab[eé]tic|hipertens)|medicaci[oó]n|medicamento|dosis|receta m[eé]dica|esteroides|anab[oó]lic|dopaje|lesi[oó]n grave|dolor (de|en el) pecho|dolor fuerte|me desmay|desmayo|estoy embarazada|embarazo/i },
+  { categoria: "clinico", patron: /diagn[oó]stic|tengo (diabetes|c[aá]ncer|hipertensi|depresi[oó]n)|soy (diab[eé]tic|hipertens)|medicaci[oó]n|medicamento|dosis|receta m[eé]dica|esteroides|anab[oó]lic|dopaje|lesi[oó]n grave|dolor (de|en el) pecho|dolor fuerte|me desmay|desmayo|embarazad[ao]|embarazo/i },
 ];
 
 export function clasificarRiesgo(mensaje: string): CategoriaRiesgo {

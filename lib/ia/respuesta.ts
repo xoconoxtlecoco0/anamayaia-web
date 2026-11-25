@@ -32,6 +32,8 @@ export const esquemaRespuesta = z.object({
   pasos: lista(esquemaPaso, 3),
   acciones: lista(esquemaAccion, 2),
   preguntas_sugeridas: lista(z.string().trim().min(3).max(120), 3),
+  // Recuerdo que la IA sugiere guardar (solo se muestra si hay permiso y la persona confirma).
+  memoria_propuesta: textoOpcional(200),
   requiere_profesional: z.boolean().nullish().transform((v) => v ?? false),
 });
 
@@ -72,6 +74,7 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
       })),
       acciones: r.acciones.map((a) => ({ ...a, titulo: limpiar(a.titulo), unidad: limpiar(a.unidad) })),
       preguntas_sugeridas: r.preguntas_sugeridas.map(limpiar).filter(Boolean),
+      memoria_propuesta: limpiar(r.memoria_propuesta),
       requiere_profesional: r.requiere_profesional,
     };
   }
@@ -81,7 +84,7 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
     apertura: pareceJson
       ? "No pude preparar bien la respuesta esta vez. ¿Puedes intentarlo de nuevo o reformular tu pregunta?"
       : limpiar(salida).slice(0, 500) || "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?",
-    idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], requiere_profesional: false,
+    idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], memoria_propuesta: "", requiere_profesional: false,
   };
 }
 
@@ -96,7 +99,7 @@ export function aTextoPlano(r: RespuestaEstructurada): string {
 // Respuesta estructurada para los mensajes de seguridad (no pasan por el modelo).
 export function respuestaDeSeguridad(texto: string): RespuestaEstructurada {
   return {
-    apertura: texto, idea_central: "", pasos: [], acciones: [], requiere_profesional: true,
+    apertura: texto, idea_central: "", pasos: [], acciones: [], memoria_propuesta: "", requiere_profesional: true,
     preguntas_sugeridas: ["¿Qué hábitos generales puedo cuidar cada día?", "¿Cómo puedo empezar a moverme poco a poco?"],
   };
 }

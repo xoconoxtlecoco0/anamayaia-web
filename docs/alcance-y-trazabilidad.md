@@ -58,7 +58,10 @@ Estado de los requisitos funcionales de la ERS (F3-02) en esta versión. «Parci
 | RF-IA-06 Aclaración y límites | Parcial | Los límites se declaran; la aclaración depende del modelo. |
 | RF-IA-09 Historial | Hecho | Se pueden eliminar conversaciones. |
 | RF-IA-12 Fallos del proveedor | Hecho | No se guarda ni muestra una respuesta ficticia. |
-| RF-IA-02, 07, 08, 10, 11 | Pendiente | Contexto por módulo, memoria, chat temporal y propuestas de acción. |
+| RF-IA-02 Contexto | Parcial | Resumen personal con permiso aparte (objetivo, tiempo, hábitos de la semana); se indica qué contexto se usó. No hay entradas contextuales por módulo. |
+| RF-IA-07, 08 Memoria | Hecho | Permiso aparte; la IA propone y la persona confirma; reglas que impiden guardar datos médicos, de contacto o financieros; hasta 20 recuerdos que se ven, editan y borran en Privacidad. |
+| RF-IA-10 Chat temporal | Parcial | Conversación temporal que no se guarda. Falta la búsqueda en conversaciones. |
+| RF-IA-11 Propuesta de acción | Parcial | Crear un hábito con vista previa y confirmación; se registra la propuesta aceptada o rechazada en `propuestas_ia`. Otras acciones (editar rutinas, reprogramar) pendientes. |
 
 ## Privacidad, accesibilidad y conexión
 | Requisito | Estado | Nota |

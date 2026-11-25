@@ -8,6 +8,7 @@ import { mensajeError, useSesion } from "@/lib/sesion";
 import { Alerta } from "@/components/Alerta";
 import { VERSION_TEXTO_CONSENTIMIENTO } from "@/lib/dominio/constantes";
 import { esInvitado } from "@/lib/dominio/invitado";
+import { GestionMemoria } from "@/components/privacidad/GestionMemoria";
 
 interface Evento { id_consentimiento: string; finalidad: string; estado: string; fecha_evento: string }
 
@@ -38,8 +39,9 @@ export default function Privacidad() {
 
   const iaActiva = eventos.find((e) => e.finalidad === "procesamiento_ia")?.estado === "otorgado";
   const personalizacionActiva = eventos.find((e) => e.finalidad === "personalizacion_ia")?.estado === "otorgado";
+  const memoriaActiva = eventos.find((e) => e.finalidad === "memoria_ia")?.estado === "otorgado";
 
-  async function cambiarConsentimiento(otorgar: boolean, finalidad: "procesamiento_ia" | "personalizacion_ia" = "procesamiento_ia") {
+  async function cambiarConsentimiento(otorgar: boolean, finalidad: "procesamiento_ia" | "personalizacion_ia" | "memoria_ia" = "procesamiento_ia") {
     setError(""); setInfo("");
     const { error: err } = await supabase().from("consentimientos").insert({
       id_usuario: usuario.id, finalidad, version_texto: VERSION_TEXTO_CONSENTIMIENTO,
@@ -48,7 +50,9 @@ export default function Privacidad() {
     if (err) return setError(mensajeError(err, "No se pudo actualizar tu preferencia."));
     setInfo(finalidad === "personalizacion_ia"
       ? (otorgar ? "Personalización activada." : "Personalización desactivada: el asistente ya no usará tu resumen.")
-      : (otorgar ? "Asistente de IA activado." : "Consentimiento retirado: el asistente ya no procesará tus consultas."));
+      : finalidad === "memoria_ia"
+        ? (otorgar ? "Memoria activada." : "Memoria desactivada: Anaya ya no usa ni propone recuerdos.")
+        : (otorgar ? "Asistente de IA activado." : "Consentimiento retirado: el asistente ya no procesará tus consultas."));
     cargar();
   }
 
@@ -110,7 +114,7 @@ export default function Privacidad() {
             <h3>Historial de cambios</h3>
             <ul className="lista">
               {eventos.map((e) => (
-                <li key={e.id_consentimiento}><span>{e.finalidad === "personalizacion_ia" ? "Personalización" : "Asistente de IA"}: {e.estado === "otorgado" ? "otorgado" : "retirado"}</span><span className="suave">{new Date(e.fecha_evento).toLocaleString("es-MX")}</span></li>
+                <li key={e.id_consentimiento}><span>{e.finalidad === "personalizacion_ia" ? "Personalización" : e.finalidad === "memoria_ia" ? "Memoria" : "Asistente de IA"}: {e.estado === "otorgado" ? "otorgado" : "retirado"}</span><span className="suave">{new Date(e.fecha_evento).toLocaleString("es-MX")}</span></li>
               ))}
             </ul>
           </>
@@ -129,6 +133,21 @@ export default function Privacidad() {
           ? <button className="secundario" onClick={() => cambiarConsentimiento(false, "personalizacion_ia")} disabled={!perfil || !iaActiva}>Desactivar personalización</button>
           : <button onClick={() => cambiarConsentimiento(true, "personalizacion_ia")} disabled={!perfil || !iaActiva}>Activar personalización</button>}
         {!iaActiva && <p className="ayuda">Primero permite el uso del asistente.</p>}
+      </section>
+
+      <section className="tarjeta" aria-labelledby="t-mem">
+        <h2 id="t-mem">Memoria de Anaya</h2>
+        <p>
+          Es un tercer permiso, también opcional. Si lo activas, Anaya podrá proponerte recordar preferencias duraderas (por ejemplo, «prefiere
+          ejercicios de bajo impacto») para no preguntarlas siempre. <strong>Nada se guarda sin que tú lo apruebes</strong>, no se guardan datos
+          médicos, de contacto ni financieros, y puedes tener hasta 20 recuerdos que puedes ver, editar o borrar cuando quieras.
+        </p>
+        <p>Estado actual: <strong>{memoriaActiva ? "activada" : "desactivada"}</strong></p>
+        {memoriaActiva
+          ? <button className="secundario" onClick={() => cambiarConsentimiento(false, "memoria_ia")} disabled={!perfil}>Desactivar memoria</button>
+          : <button onClick={() => cambiarConsentimiento(true, "memoria_ia")} disabled={!perfil || !iaActiva}>Activar memoria</button>}
+        {!iaActiva && <p className="ayuda">Primero permite el uso del asistente.</p>}
+        {perfil && <GestionMemoria activa={memoriaActiva} />}
       </section>
 
       <section className="tarjeta" aria-labelledby="t-exp">

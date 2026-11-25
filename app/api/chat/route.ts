@@ -8,6 +8,7 @@ import { ErrorIA, generarRespuesta } from "@/lib/ia/proveedor";
 import { construirPrompt, type FuenteRecuperada, type MensajePrevio } from "@/lib/ia/prompt";
 import { aTextoPlano, interpretarRespuesta, respuestaDeSeguridad, type RespuestaEstructurada } from "@/lib/ia/respuesta";
 import { cargarContexto } from "@/lib/servidor/contexto";
+import { validarMemoria } from "@/lib/dominio/memoria";
 
 export const runtime = "nodejs";
 
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
 
     const cuerpo = esquemaMensaje.safeParse(await req.json().catch(() => null));
     if (!cuerpo.success) return json({ error: cuerpo.error.issues[0]?.message ?? "Mensaje inválido." }, 400);
-    const { mensaje, id_conversacion } = cuerpo.data;
+    const { mensaje, id_conversacion, temporal = false, historial: historialCliente } = cuerpo.data;
 
     const { data: perfil } = await db.from("perfiles_usuario").select("id_usuario").eq("id_usuario", idUsuario).maybeSingle();
     if (!perfil) return json({ error: "Completa primero tu evaluación inicial." }, 403);
@@ -42,12 +43,13 @@ export async function POST(req: NextRequest) {
     // El consentimiento vigente de cada finalidad es el último evento registrado (RF-PRV-02).
     const { data: eventos } = await db
       .from("consentimientos").select("finalidad, estado, fecha_evento").eq("id_usuario", idUsuario)
-      .in("finalidad", ["procesamiento_ia", "personalizacion_ia"]).order("fecha_evento", { ascending: false }).limit(20);
+      .in("finalidad", ["procesamiento_ia", "personalizacion_ia", "memoria_ia"]).order("fecha_evento", { ascending: false }).limit(20);
     const vigente = (f: string) => (eventos ?? []).find((e) => e.finalidad === f)?.estado === "otorgado";
     if (!vigente("procesamiento_ia")) {
       return json({ error: "Activa el uso del asistente de IA en el Centro de privacidad.", codigo: "SIN_CONSENTIMIENTO" }, 403);
     }
     const personalizar = vigente("personalizacion_ia");
+    const memoriaVigente = vigente("memoria_ia");
 
     // Límites configurables por variables de entorno. La cuenta de invitado es compartida por muchas
     // personas, por lo que tiene un cupo diario mayor.
@@ -67,7 +69,9 @@ export async function POST(req: NextRequest) {
 
     // Historial reciente de la misma conversación (máximo 6 mensajes) para dar coherencia.
     let historial: MensajePrevio[] = [];
-    if (id_conversacion) {
+    if (temporal) {
+      historial = (historialCliente ?? []) as MensajePrevio[];
+    } else if (id_conversacion) {
       const { data: previos } = await db
         .from("mensajes").select("emisor, contenido").eq("id_conversacion", id_conversacion)
         .order("creado_en", { ascending: false }).limit(6);
@@ -93,12 +97,38 @@ export async function POST(req: NextRequest) {
         const c = await cargarContexto(db, idUsuario);
         if (c) { contexto = c.texto; contextoUsado = c.usado; }
       }
-      const prompt = construirPrompt(mensaje, fuentes, historial, contexto);
+      // Recuerdos aprobados por la persona (solo si dio el permiso de memoria).
+      let recuerdos: string[] = [];
+      if (memoriaVigente) {
+        const { data: mem } = await db.from("memorias_ia").select("contenido").eq("id_usuario", idUsuario)
+          .is("eliminada_en", null).order("creada_en", { ascending: false }).limit(10);
+        recuerdos = (mem ?? []).map((m) => String(m.contenido));
+        if (recuerdos.length > 0) contextoUsado = [...contextoUsado, `tus recuerdos guardados (${recuerdos.length})`];
+      }
+      // En una conversación temporal no se propone guardar recuerdos.
+      const proponerMemoria = memoriaVigente && !temporal;
+      const prompt = construirPrompt(mensaje, fuentes, historial, { contextoPersonal: contexto, recuerdos, proponerMemoria });
       const salida = await generarRespuesta(prompt);
       estructura = interpretarRespuesta(salida.texto, fuentes.map((f) => f.titulo));
+      // Un recuerdo propuesto solo se acepta si cumple las reglas de seguridad de la memoria.
+      if (!proponerMemoria) estructura.memoria_propuesta = "";
+      else {
+        const v = validarMemoria(estructura.memoria_propuesta);
+        estructura.memoria_propuesta = v.ok ? v.texto : "";
+      }
     }
     const fundamentada = !riesgo && fuentes.length > 0;
     const texto = aTextoPlano(estructura);
+
+    // Conversación temporal: se responde sin guardar absolutamente nada (RF-IA-10).
+    if (temporal) {
+      return json({
+        respuesta: texto, estructura, recursos, contexto_usado: contextoUsado, fundamentada,
+        citas: fundamentada ? fuentes.map((f) => ({ id_fuente: f.id_fuente, titulo: f.titulo, version: f.version })) : [],
+        id_conversacion: null, temporal: true,
+        aviso: "Conversación temporal: no se guardó.",
+      });
+    }
 
     // Solo se guarda cuando hay una respuesta válida: un fallo del proveedor no deja registros a medias.
     let idConv = id_conversacion ?? null;
