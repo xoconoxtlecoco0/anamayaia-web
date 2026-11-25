@@ -81,6 +81,7 @@ export async function generarRespuesta(
   if (!cfg.clave) throw new ErrorIA("IA_SIN_CONFIGURAR", "Falta la clave del proveedor de IA en las variables de entorno del servidor.", 503);
   if (!MODELO_VALIDO.test(cfg.modelo)) throw new ErrorIA("IA_MODELO_INVALIDO", "Nombre de modelo inválido.", 500);
 
+  const maxTokens = Number(env.AI_MAX_TOKENS) || 2000;
   const control = new AbortController();
   const temporizador = setTimeout(() => control.abort(), Number(env.AI_TIMEOUT_MS) || (proveedor === "ollama" ? 120000 : 60000));
   let respuesta: Response;
@@ -92,7 +93,7 @@ export async function generarRespuesta(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: peticion.sistema }] },
           contents: [{ role: "user", parts: [{ text: peticion.usuario }] }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 900, ...(peticion.json ? { responseMimeType: "application/json" } : {}) },
+          generationConfig: { temperature: 0.3, maxOutputTokens: maxTokens, ...(peticion.json ? { responseMimeType: "application/json" } : {}) },
         }),
         signal: control.signal,
       });
@@ -103,7 +104,9 @@ export async function generarRespuesta(
         body: JSON.stringify({
           model: cfg.modelo,
           temperature: 0.3,
-          max_tokens: 900,
+          max_tokens: maxTokens,
+          // Los modelos de razonamiento gastan parte del límite «pensando»: se pide poco esfuerzo y más margen.
+          ...(/gpt-oss/i.test(cfg.modelo) ? { reasoning_effort: "low" } : {}),
           ...(peticion.json ? { response_format: { type: "json_object" } } : {}),
           messages: [
             { role: "system", content: peticion.sistema },

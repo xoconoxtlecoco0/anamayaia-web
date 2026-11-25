@@ -6,7 +6,7 @@ import { clasificarRiesgo, extraerTerminos, respuestaSegura } from "@/lib/domini
 import { filtrarRecursosRelevantes, terminosParaRecursos, type RecursoVideo } from "@/lib/dominio/recursos";
 import { ErrorIA, generarRespuesta } from "@/lib/ia/proveedor";
 import { construirPrompt, type FuenteRecuperada, type MensajePrevio } from "@/lib/ia/prompt";
-import { aTextoPlano, interpretarRespuesta, respuestaDeSeguridad, type RespuestaEstructurada } from "@/lib/ia/respuesta";
+import { aTextoPlano, interpretarRespuesta, MENSAJE_NO_INTERPRETADA, respuestaDeSeguridad, type RespuestaEstructurada } from "@/lib/ia/respuesta";
 import { cargarContexto } from "@/lib/servidor/contexto";
 import { validarMemoria } from "@/lib/dominio/memoria";
 
@@ -108,8 +108,12 @@ export async function POST(req: NextRequest) {
       // En una conversación temporal no se propone guardar recuerdos.
       const proponerMemoria = memoriaVigente && !temporal;
       const prompt = construirPrompt(mensaje, fuentes, historial, { contextoPersonal: contexto, recuerdos, proponerMemoria });
-      const salida = await generarRespuesta(prompt);
-      estructura = interpretarRespuesta(salida.texto, fuentes.map((f) => f.titulo));
+      const titulos = fuentes.map((f) => f.titulo);
+      estructura = interpretarRespuesta((await generarRespuesta(prompt)).texto, titulos);
+      // Los modelos a veces devuelven un formato inválido: se reintenta una vez antes de rendirse.
+      if (estructura.apertura === MENSAJE_NO_INTERPRETADA) {
+        estructura = interpretarRespuesta((await generarRespuesta(prompt)).texto, titulos);
+      }
       // Un recuerdo propuesto solo se acepta si cumple las reglas de seguridad de la memoria.
       if (!proponerMemoria) estructura.memoria_propuesta = "";
       else {

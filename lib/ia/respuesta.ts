@@ -6,13 +6,21 @@ import { z } from "zod";
 
 export const NOMBRE_ASISTENTE = "Anaya";
 
+// Mensaje que se muestra cuando la salida del modelo no se pudo interpretar (el servidor reintenta antes).
+export const MENSAJE_NO_INTERPRETADA = "No pude preparar bien la respuesta esta vez. ¿Puedes intentarlo de nuevo o reformular tu pregunta?";
+
 // Los modelos a veces devuelven null, listas largas o textos muy extensos: en lugar de rechazar toda la
 // respuesta, se normaliza (null → vacío, se recortan listas y textos) para aprovecharla.
+// Además, un campo con formato inesperado (por ejemplo un objeto en lugar de una lista) no invalida toda la
+// respuesta: solo ese campo se descarta o se corrige.
 const texto = (max: number) => z.string().trim().transform((v) => v.slice(0, max));
-const textoOpcional = (max: number) => z.string().trim().nullish().transform((v) => (v ?? "").slice(0, max));
+const textoOpcional = (max: number) => z.string().trim().nullish().transform((v) => (v ?? "").slice(0, max)).catch("");
 const lista = <T extends z.ZodTypeAny>(item: T, max: number) =>
-  z.array(z.unknown()).nullish().transform((arr) =>
-    (arr ?? []).flatMap((x) => { const r = item.safeParse(x); return r.success ? [r.data as z.infer<T>] : []; }).slice(0, max));
+  z.unknown().optional().transform((valor) => {
+    // Un objeto suelto se trata como una lista de un elemento.
+    const arr = Array.isArray(valor) ? valor : valor && typeof valor === "object" ? [valor] : [];
+    return arr.flatMap((x) => { const r = item.safeParse(x); return r.success ? [r.data as z.infer<T>] : []; }).slice(0, max);
+  });
 
 const esquemaPaso = z.object({
   texto: texto(320).refine((v) => v.length > 0),
@@ -34,7 +42,7 @@ export const esquemaRespuesta = z.object({
   preguntas_sugeridas: lista(z.string().trim().min(3).max(120), 3),
   // Recuerdo que la IA sugiere guardar (solo se muestra si hay permiso y la persona confirma).
   memoria_propuesta: textoOpcional(200),
-  requiere_profesional: z.boolean().nullish().transform((v) => v ?? false),
+  requiere_profesional: z.boolean().nullish().transform((v) => v ?? false).catch(false),
 });
 
 export type RespuestaEstructurada = z.infer<typeof esquemaRespuesta>;
@@ -82,7 +90,7 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
   const pareceJson = salida.trim().startsWith("{") || salida.includes("```");
   return {
     apertura: pareceJson
-      ? "No pude preparar bien la respuesta esta vez. ¿Puedes intentarlo de nuevo o reformular tu pregunta?"
+      ? MENSAJE_NO_INTERPRETADA
       : limpiar(salida).slice(0, 500) || "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?",
     idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], memoria_propuesta: "", requiere_profesional: false,
   };

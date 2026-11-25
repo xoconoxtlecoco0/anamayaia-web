@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aTextoPlano, interpretarRespuesta, respuestaDeSeguridad } from "@/lib/ia/respuesta";
+import { aTextoPlano, interpretarRespuesta, MENSAJE_NO_INTERPRETADA, respuestaDeSeguridad } from "@/lib/ia/respuesta";
 import { construirPrompt } from "@/lib/ia/prompt";
 import { filtrarRecursosRelevantes, terminosParaRecursos, urlIncrustada } from "@/lib/dominio/recursos";
 import { formatearContexto } from "@/lib/dominio/contexto-personal";
@@ -140,5 +140,30 @@ describe("relevancia de los videos", () => {
   it("filtra recursos sin coincidencias", () => {
     const r = (c: number) => ({ id_recurso: String(c), tipo: "video", id_externo: "x", titulo: "t", canal: "c", coincidencias: c });
     expect(filtrarRecursosRelevantes([r(0), r(1), r(3)]).map((x) => x.coincidencias)).toEqual([1, 3]);
+  });
+});
+
+describe("formatos inesperados del modelo", () => {
+  it("trata un objeto suelto de acciones como una lista de un elemento", () => {
+    const r = interpretarRespuesta(JSON.stringify({
+      apertura: "Hola", pasos: [{ texto: "Paso uno" }],
+      acciones: { tipo: "crear_habito", titulo: "Acostarse a la misma hora", tipo_medicion: "check" },
+    }), []);
+    expect(r.acciones).toHaveLength(1);
+    expect(r.acciones[0].titulo).toBe("Acostarse a la misma hora");
+  });
+  it("un campo con tipo equivocado no invalida el resto de la respuesta", () => {
+    const r = interpretarRespuesta(JSON.stringify({
+      apertura: "Hola", idea_central: 123, pasos: "no es una lista", preguntas_sugeridas: { a: 1 },
+      requiere_profesional: "sí", memoria_propuesta: ["x"],
+    }), []);
+    expect(r.apertura).toBe("Hola");
+    expect(r.idea_central).toBe("");
+    expect(r.pasos).toEqual([]);
+    expect(r.requiere_profesional).toBe(false);
+    expect(r.memoria_propuesta).toBe("");
+  });
+  it("expone el mensaje de respaldo para que el servidor pueda reintentar", () => {
+    expect(interpretarRespuesta("{ roto", []).apertura).toBe(MENSAJE_NO_INTERPRETADA);
   });
 });
