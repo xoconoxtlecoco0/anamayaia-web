@@ -7,6 +7,11 @@ import { z } from "zod";
 export const NOMBRE_ASISTENTE = "Anaya";
 
 // Mensaje que se muestra cuando la salida del modelo no se pudo interpretar (el servidor reintenta antes).
+// Texto fijo cuando el mensaje no trata de bienestar o no se entiende (no depende del modelo).
+export const APERTURA_FUERA_DE_ALCANCE = "Ese tema queda fuera de lo que puedo ayudarte, o no logré entender bien tu mensaje.";
+export const CONSEJO_FUERA_DE_ALCANCE = "Estoy aquí para acompañarte con ejercicio, alimentación, sueño, hábitos, estrés y motivación. Cuéntame qué te gustaría mejorar en alguno de esos temas y lo vemos juntos.";
+const PREGUNTAS_FUERA_DE_ALCANCE = ["¿Cómo puedo dormir mejor?", "Dame una rutina corta para hacer en casa", "¿Cómo creo un hábito que sí mantenga?"];
+
 export const MENSAJE_NO_INTERPRETADA = "No pude preparar bien la respuesta esta vez. ¿Puedes intentarlo de nuevo o reformular tu pregunta?";
 
 // Los modelos a veces devuelven null, listas largas o textos muy extensos: en lugar de rechazar toda la
@@ -90,16 +95,16 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
     const r = resultado.data;
     const fuera = r.fuera_de_alcance;
     return {
-      apertura: limpiar(r.apertura),
-      consejo: limpiarParrafos(r.consejo),
-      idea_central: limpiar(r.idea_central),
+      apertura: fuera ? APERTURA_FUERA_DE_ALCANCE : limpiar(r.apertura),
+      consejo: fuera ? CONSEJO_FUERA_DE_ALCANCE : limpiarParrafos(r.consejo),
+      idea_central: fuera ? "" : limpiar(r.idea_central),
       pasos: (fuera ? [] : r.pasos).map((p) => ({
         texto: limpiar(p.texto),
         // Solo se acepta como fuente un título que realmente se entregó al modelo (RF-IA-03).
         fuente: p.fuente && titulosFuentes.includes(p.fuente) ? p.fuente : null,
       })),
       acciones: (fuera ? [] : r.acciones).map((a) => ({ ...a, titulo: limpiar(a.titulo), unidad: limpiar(a.unidad) })),
-      preguntas_sugeridas: r.preguntas_sugeridas.map(limpiar).filter(Boolean),
+      preguntas_sugeridas: fuera ? PREGUNTAS_FUERA_DE_ALCANCE : r.preguntas_sugeridas.map(limpiar).filter(Boolean),
       memoria_propuesta: fuera ? "" : limpiar(r.memoria_propuesta),
       requiere_profesional: r.requiere_profesional,
       fuera_de_alcance: fuera,

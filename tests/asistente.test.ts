@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aTextoPlano, interpretarRespuesta, MENSAJE_NO_INTERPRETADA, respuestaDeSeguridad } from "@/lib/ia/respuesta";
+import { aTextoPlano, APERTURA_FUERA_DE_ALCANCE, CONSEJO_FUERA_DE_ALCANCE, interpretarRespuesta, MENSAJE_NO_INTERPRETADA, respuestaDeSeguridad } from "@/lib/ia/respuesta";
 import { construirPrompt } from "@/lib/ia/prompt";
 import { filtrarRecursosRelevantes, terminosParaRecursos, urlIncrustada } from "@/lib/dominio/recursos";
 import { formatearContexto } from "@/lib/dominio/contexto-personal";
@@ -202,4 +202,11 @@ describe("alcance y videos", () => {
     expect(filtrarRecursosRelevantes([v(1), v(2)], 12).map((x) => x.coincidencias)).toEqual([2]);
     expect(filtrarRecursosRelevantes([v(1), v(2)], 4).map((x) => x.coincidencias)).toEqual([1, 2]);
   });
+});
+
+it("fuera de alcance usa un mensaje fijo y preguntas de bienestar", () => {
+  const r = interpretarRespuesta(JSON.stringify({ apertura: "¡Hola!", fuera_de_alcance: true }), []);
+  expect(r.apertura).toBe(APERTURA_FUERA_DE_ALCANCE);
+  expect(r.consejo).toBe(CONSEJO_FUERA_DE_ALCANCE);
+  expect(r.preguntas_sugeridas.length).toBeGreaterThan(0);
 });
