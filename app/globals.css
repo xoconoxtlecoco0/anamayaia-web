@@ -314,3 +314,6 @@ button.video-portada:hover:not(:disabled) { transform: none; box-shadow: none; b
 
 .memoria-propuesta { background: var(--aviso-fondo); border: 1px dashed #d9a441; border-radius: 14px; padding: 0.8rem 1rem; }
 .recuerdo { display: grid; gap: 0.4rem; width: 100%; }
+
+.consejo { display: grid; gap: 0.7rem; }
+.consejo p { margin: 0; font-size: 1.02rem; line-height: 1.65; }

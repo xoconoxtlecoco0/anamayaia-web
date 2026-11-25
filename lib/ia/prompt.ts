@@ -24,13 +24,13 @@ const REGLAS =
 
 const FORMATO =
   "Responde SOLO con un objeto JSON válido, sin texto adicional, con estas claves: " +
-  '"apertura" (1 o 2 frases breves que reconozcan lo que la persona vive y la animen), ' +
-  '"idea_central" (una frase con la idea principal), ' +
-  '"pasos" (como máximo 3 objetos {"texto": acción concreta y pequeña para hoy, "fuente": título EXACTO de una fuente de <fuentes> si el paso se apoya en ella, o null}), ' +
-  '"acciones" (opcional, como máximo 1; solo si encaja de forma natural: {"tipo":"crear_habito","titulo":"hábito breve","tipo_medicion":"check"}), ' +
+  '"apertura" (UNA frase breve que reconozca lo que la persona vive; no la uses para dar el consejo), ' +
+  '"consejo" (la respuesta principal: de 2 a 4 párrafos cortos separados por una línea en blanco, escritos en segunda persona y en tono cercano, que expliquen brevemente por qué puede pasarle lo que cuenta y le den soluciones concretas, prácticas y explicadas; sin viñetas, sin listas numeradas y sin mencionar nombres de fuentes ni de videos), ' +
+  '"pasos" (como máximo 3 objetos {"texto": acción pequeña y concreta para HOY que resume lo esencial del consejo sin repetirlo palabra por palabra, "fuente": título EXACTO de una fuente de <fuentes> si el paso se apoya en ella, o null}), ' +
+  '"acciones" (opcional, una lista con como máximo 1 objeto, solo si encaja de forma natural: {"tipo":"crear_habito","titulo":"hábito breve","tipo_medicion":"check"}), ' +
   '"preguntas_sugeridas" (2 o 3 preguntas cortas que la persona podría querer hacer a continuación) y ' +
   '"requiere_profesional" (true solo si conviene consultar a un profesional por síntomas persistentes o situaciones clínicas). ' +
-  "Sé breve: no repitas el mismo contenido en varias claves.";
+  "El consejo debe responder de verdad a la pregunta con contenido útil; no lo reduzcas a una frase motivacional.";
 
 export interface OpcionesPrompt {
   contextoPersonal?: string;

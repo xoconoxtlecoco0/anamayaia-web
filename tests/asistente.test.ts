@@ -167,3 +167,20 @@ describe("formatos inesperados del modelo", () => {
     expect(interpretarRespuesta("{ roto", []).apertura).toBe(MENSAJE_NO_INTERPRETADA);
   });
 });
+
+describe("consejo conversacional", () => {
+  it("conserva los párrafos del consejo y los usa en el texto plano", () => {
+    const r = interpretarRespuesta(JSON.stringify({
+      apertura: "Entiendo lo que vives.",
+      consejo: "Primer párrafo con una explicación.\n\nSegundo párrafo con una solución concreta.",
+      pasos: [{ texto: "Apaga pantallas 30 minutos antes" }],
+    }), []);
+    expect(r.consejo.split("\n\n")).toHaveLength(2);
+    expect(aTextoPlano(r)).toContain("Segundo párrafo");
+  });
+  it("sin consejo cae a la idea central de mensajes antiguos", () => {
+    const r = interpretarRespuesta(JSON.stringify({ apertura: "Hola", idea_central: "Idea antigua" }), []);
+    expect(r.consejo).toBe("");
+    expect(aTextoPlano(r)).toContain("Idea antigua");
+  });
+});

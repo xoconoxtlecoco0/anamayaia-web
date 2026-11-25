@@ -43,16 +43,23 @@ export function RespuestaAnaya({
 
       <p className="anaya-apertura">{e.apertura}</p>
 
-      {e.idea_central && (
-        <div className="idea">
-          <Icono nombre="destello" tam={20} />
-          <p>{e.idea_central}</p>
+      {e.consejo ? (
+        <div className="consejo">
+          {e.consejo.split("\n\n").map((parrafo, i) => <p key={i}>{parrafo}</p>)}
         </div>
+      ) : (
+        e.idea_central && (
+          <div className="idea">
+            <Icono nombre="destello" tam={20} />
+            <p>{e.idea_central}</p>
+          </div>
+        )
       )}
 
       {e.pasos.length > 0 && (
-        <section aria-label="Tu mini-plan de hoy">
-          <h3>Tu mini-plan de hoy</h3>
+        <section aria-label="Plan para hoy">
+          <h3>Te propongo este plan para hoy</h3>
+          <p className="ayuda" style={{ marginTop: -4 }}>Marca cada paso cuando lo cumplas.</p>
           <ul className="plan">
             {e.pasos.map((p, i) => (
               <li key={i}>
@@ -69,6 +76,7 @@ export function RespuestaAnaya({
 
       {e.acciones.length > 0 && (
         <div className="acciones">
+          <p style={{ margin: "0 0 6px" }}>Si te sirve, puedes convertirlo en un hábito para llevar tu registro:</p>
           {e.acciones.map((a, i) => (
             <button key={i} type="button" onClick={() => onCrearHabito(a)}>
               <Icono nombre="habitos" tam={18} /> Crear hábito: {a.titulo}
@@ -98,7 +106,7 @@ export function RespuestaAnaya({
 
       {datos.recursos.length > 0 && (
         <section aria-label="Videos recomendados">
-          <h3>Para verlo en acción</h3>
+          <h3>Te recomiendo estos videos para verlo en acción</h3>
           <div className="rejilla">
             {datos.recursos.map((r) => <VideoRecurso key={r.id_recurso} recurso={r} />)}
           </div>

@@ -35,7 +35,11 @@ const esquemaAccion = z.object({
 });
 
 export const esquemaRespuesta = z.object({
+  // Frase breve de empatía al inicio.
   apertura: texto(500).refine((v) => v.length > 0),
+  // Respuesta principal: varios párrafos que hablan directamente a la persona y dan soluciones concretas.
+  consejo: z.string().nullish().transform((v) => (v ?? "").slice(0, 2200)).catch(""),
+  // Se conserva para mensajes antiguos; las respuestas nuevas usan «consejo».
   idea_central: textoOpcional(500),
   pasos: lista(esquemaPaso, 3),
   acciones: lista(esquemaAccion, 2),
@@ -51,6 +55,16 @@ export type AccionPropuesta = { tipo: "crear_habito"; titulo: string; tipo_medic
 // Quita enlaces y marcas de formato que el modelo pudiera haber escrito dentro de los textos.
 function limpiar(texto: string): string {
   return texto.replace(/https?:\/\/\S+/gi, "").replace(/[*_`#>]/g, "").replace(/\s+/g, " ").trim();
+}
+
+// Como limpiar(), pero conserva los saltos de párrafo (una línea en blanco entre párrafos).
+function limpiarParrafos(texto: string): string {
+  return texto
+    .split(/\n{2,}|\r\n\r\n/)
+    .map((p) => limpiar(p))
+    .filter(Boolean)
+    .slice(0, 5)
+    .join("\n\n");
 }
 
 function extraerJson(texto: string): unknown | null {
@@ -74,6 +88,7 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
     const r = resultado.data;
     return {
       apertura: limpiar(r.apertura),
+      consejo: limpiarParrafos(r.consejo),
       idea_central: limpiar(r.idea_central),
       pasos: r.pasos.map((p) => ({
         texto: limpiar(p.texto),
@@ -92,14 +107,15 @@ export function interpretarRespuesta(salida: string, titulosFuentes: string[]): 
     apertura: pareceJson
       ? MENSAJE_NO_INTERPRETADA
       : limpiar(salida).slice(0, 500) || "No pude preparar una respuesta. ¿Puedes reformular tu pregunta?",
-    idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], memoria_propuesta: "", requiere_profesional: false,
+    consejo: "", idea_central: "", pasos: [], acciones: [], preguntas_sugeridas: [], memoria_propuesta: "", requiere_profesional: false,
   };
 }
 
 // Versión en texto plano, para el historial y la búsqueda.
 export function aTextoPlano(r: RespuestaEstructurada): string {
   const partes = [r.apertura];
-  if (r.idea_central) partes.push(r.idea_central);
+  if (r.consejo) partes.push(r.consejo);
+  else if (r.idea_central) partes.push(r.idea_central);
   r.pasos.forEach((p, i) => partes.push(`${i + 1}. ${p.texto}`));
   return partes.join("\n");
 }
@@ -107,7 +123,7 @@ export function aTextoPlano(r: RespuestaEstructurada): string {
 // Respuesta estructurada para los mensajes de seguridad (no pasan por el modelo).
 export function respuestaDeSeguridad(texto: string): RespuestaEstructurada {
   return {
-    apertura: texto, idea_central: "", pasos: [], acciones: [], memoria_propuesta: "", requiere_profesional: true,
+    apertura: texto, consejo: "", idea_central: "", pasos: [], acciones: [], memoria_propuesta: "", requiere_profesional: true,
     preguntas_sugeridas: ["¿Qué hábitos generales puedo cuidar cada día?", "¿Cómo puedo empezar a moverme poco a poco?"],
   };
 }
