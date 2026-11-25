@@ -270,7 +270,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; margin-right: 0.5rem;
 .dia .barra.sin-registro { background: repeating-linear-gradient(45deg, var(--borde), var(--borde) 4px, transparent 4px, transparent 8px); }
 
 /* Chat */
-.chat { display: grid; gap: 0.8rem; margin: 0.8rem 0; max-height: 52vh; overflow-y: auto; padding: 0.4rem; }
+.chat { display: grid; gap: 0.8rem; margin: 0.8rem 0; padding: 0.4rem; }
 .burbuja { padding: 0.8rem 1rem; border-radius: 18px; max-width: 90%; white-space: pre-wrap; }
 .burbuja.usuario { background: var(--primario); color: var(--primario-texto); justify-self: end; border-bottom-right-radius: 6px; }
 .burbuja.usuario .ayuda { color: inherit; }
