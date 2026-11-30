@@ -11,7 +11,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "qa:aislamiento": "node scripts/prueba-aislamiento.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.83.0",
