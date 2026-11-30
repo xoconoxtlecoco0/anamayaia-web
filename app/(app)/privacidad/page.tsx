@@ -125,7 +125,7 @@ export default function Privacidad() {
         <h2 id="t-pers">Personalizar al asistente</h2>
         <p>
           Es un permiso aparte y también opcional. Si lo activas, el asistente recibe un resumen mínimo de tu objetivo, tu tiempo disponible,
-          tus hábitos de la última semana y la cantidad de entrenamientos recientes, para dar consejos más útiles. Nunca recibe tu correo
+          tus hábitos de la última semana, la cantidad de entrenamientos recientes y, si las registraste, tus medidas (sexo, estatura y peso), para dar consejos más útiles. Nunca recibe tu correo
           ni el texto libre de tus adaptaciones.
         </p>
         <p>Estado actual: <strong>{personalizacionActiva ? "activada" : "desactivada"}</strong></p>
