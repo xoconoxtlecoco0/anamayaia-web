@@ -1,3 +1,4 @@
+import { resumenFuentes } from "@/lib/dominio/fuentes";
 import { describe, expect, it } from "vitest";
 import { aTextoPlano, APERTURA_FUERA_DE_ALCANCE, CONSEJO_FUERA_DE_ALCANCE, interpretarRespuesta, MENSAJE_NO_INTERPRETADA, respuestaDeSeguridad } from "@/lib/ia/respuesta";
 import { construirPrompt } from "@/lib/ia/prompt";
@@ -209,4 +210,21 @@ it("fuera de alcance usa un mensaje fijo y preguntas de bienestar", () => {
   expect(r.apertura).toBe(APERTURA_FUERA_DE_ALCANCE);
   expect(r.consejo).toBe(CONSEJO_FUERA_DE_ALCANCE);
   expect(r.preguntas_sugeridas.length).toBeGreaterThan(0);
+});
+
+describe("presentación de fuentes", () => {
+  it("no repite la versión tras cada título y la explica una vez", () => {
+    const r = resumenFuentes([
+      { titulo: "Dormir mejor", version: "borrador-0.2" },
+      { titulo: "Constancia", version: "borrador-0.2" },
+      { titulo: "Dormir mejor", version: "borrador-0.2" },
+    ]);
+    expect(r.titulos).toEqual(["Dormir mejor", "Constancia"]);
+    expect(r.nota).toBe("Son guías internas del equipo (versión borrador-0.2), aún pendientes de revisión profesional.");
+  });
+  it("combina versiones distintas y no marca como borrador una versión final", () => {
+    expect(resumenFuentes([{ titulo: "A", version: "borrador-0.1" }, { titulo: "B", version: "borrador-0.2" }]).nota).toContain("borrador-0.1 y borrador-0.2");
+    expect(resumenFuentes([{ titulo: "A", version: "1.0" }]).nota).toBe("Versión de las fuentes: 1.0.");
+    expect(resumenFuentes([]).titulos).toEqual([]);
+  });
 });

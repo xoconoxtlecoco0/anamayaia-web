@@ -1,5 +1,6 @@
 "use client";
 
+import { resumenFuentes } from "@/lib/dominio/fuentes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -219,7 +220,7 @@ export default function Asistente() {
             ) : (
               <div key={m.id} className="burbuja asistente">
                 <div>{m.texto}</div>
-                <p className="ayuda">{m.fundamentado ? `Basada en: ${m.citas.map((c) => `${c.titulo} (v. ${c.version})`).join(", ")}` : "Sin fuente revisada: es orientación general."}</p>
+                <p className="ayuda">{m.fundamentado ? `Basada en: ${resumenFuentes(m.citas).titulos.join(", ")}. ${resumenFuentes(m.citas).nota}` : "Sin fuente revisada: es orientación general."}</p>
               </div>
             ),
           )}

@@ -5,6 +5,7 @@ import { Icono, Logo } from "@/components/Iconos";
 import { VideoRecurso } from "@/components/asistente/VideoRecurso";
 import { NOMBRE_ASISTENTE, type AccionPropuesta, type RespuestaEstructurada } from "@/lib/ia/respuesta";
 import type { RecursoVideo } from "@/lib/dominio/recursos";
+import { resumenFuentes } from "@/lib/dominio/fuentes";
 
 export interface Cita { titulo: string; version: string }
 
@@ -131,9 +132,10 @@ export function RespuestaAnaya({
       )}
 
       <footer className="anaya-pie">
-        {datos.fundamentada && datos.citas.length > 0 && (
-          <span>Fuentes consultadas: {datos.citas.map((c) => `${c.titulo} (v. ${c.version})`).join(", ")}. </span>
-        )}
+        {datos.fundamentada && datos.citas.length > 0 && (() => {
+          const { titulos, nota } = resumenFuentes(datos.citas);
+          return <span>Fuentes consultadas: {titulos.join(", ")}. {nota} </span>;
+        })()}
         {datos.contexto_usado.length > 0 && <span>Personalizada con: {datos.contexto_usado.join(", ")}. </span>}
         <span>Orientación general: no sustituye a un profesional de la salud.</span>
       </footer>
