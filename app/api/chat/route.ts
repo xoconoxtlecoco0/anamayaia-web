@@ -34,11 +34,22 @@ export async function POST(req: NextRequest) {
     const idUsuario = sesion.user.id;
 
     const cuerpo = esquemaMensaje.safeParse(await req.json().catch(() => null));
-    if (!cuerpo.success) return json({ error: cuerpo.error.issues[0]?.message ?? "Mensaje inválido." }, 400);
+    if (!cuerpo.success) {
+      // Los mensajes por defecto de zod están en inglés: se sustituyen por uno claro en español.
+      const texto = cuerpo.error.issues[0]?.message ?? "";
+      const enIngles = /^(Invalid|Too |Required|Unrecognized)|expected /i.test(texto);
+      return json({ error: enIngles || !texto ? "Solicitud no válida. Revisa tu mensaje e inténtalo de nuevo." : texto }, 400);
+    }
     const { mensaje, id_conversacion, temporal = false, historial: historialCliente } = cuerpo.data;
 
     const { data: perfil } = await db.from("perfiles_usuario").select("id_usuario").eq("id_usuario", idUsuario).maybeSingle();
     if (!perfil) return json({ error: "Completa primero tu evaluación inicial." }, 403);
+
+    // Si se indica una conversación, debe existir y ser de esta persona (RLS): así no se gasta una consulta de IA en vano.
+    if (id_conversacion && !temporal) {
+      const { data: conv } = await db.from("conversaciones").select("id_conversacion").eq("id_conversacion", id_conversacion).maybeSingle();
+      if (!conv) return json({ error: "No encontramos esa conversación." }, 404);
+    }
 
     // El consentimiento vigente de cada finalidad es el último evento registrado (RF-PRV-02).
     const { data: eventos } = await db

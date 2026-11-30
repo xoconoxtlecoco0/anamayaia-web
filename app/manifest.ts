@@ -11,6 +11,10 @@ export default function manifiesto(): MetadataRoute.Manifest {
     background_color: "#f6f5f1",
     theme_color: "#1f6b57",
     lang: "es",
-    icons: [{ src: "/icono.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+    icons: [
+      { src: "/icono-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icono-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icono.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+    ],
   };
 }
