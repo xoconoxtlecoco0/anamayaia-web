@@ -76,4 +76,4 @@ Estado de los requisitos funcionales de la ERS (F3-02) en esta versión. «Parci
 - RNF-05 (TLS): lo aporta el alojamiento (Vercel y Supabase).
 - RNF-08: cupo de uso de IA por persona; la protección contra fuerza bruta de inicio de sesión depende de Supabase Auth.
 - RNF-11 (cobertura ≥ 80 % en componentes críticos): pendiente de medir.
-- RNF-16 (respaldo y restauración): en el plan Free no hay respaldos automáticos, por eso se programó un respaldo semanal cifrado con ensayo de restauración en GitHub Actions (ver `docs/respaldo-y-restauracion.md`). Queda pendiente guardar los dos secretos del repositorio y correr el primer respaldo.
+- RNF-16 (respaldo y restauración): en el plan Free no hay respaldos automáticos, por eso se programó un respaldo semanal cifrado con ensayo de restauración en GitHub Actions (ver `docs/respaldo-y-restauracion.md`). Primer respaldo y ensayo de restauración correctos el 2026-12-02: la base restaurada coincidió con la original (26 tablas, 54 políticas, 7 funciones, 2 disparadores, 5 cuentas y sus datos).
