@@ -46,7 +46,7 @@ export function generarSugerencias(e: EntradaSugerencias): Sugerencia[] {
   }
 
   if (e.sesionesUltimos7 === 0) {
-    resultado.push({ id: "sin-entrenamientos", tono: "ayuda", texto: "Esta semana no has registrado entrenamientos. Una caminata corta también cuenta.", etiqueta: "Registrar actividad", ruta: "/entrenamientos" });
+    resultado.push({ id: "sin-entrenamientos", tono: "ayuda", texto: "Esta semana no has registrado entrenamientos. Una caminata corta también cuenta.", etiqueta: "Registrar actividad", ruta: "/rutinas?vista=historial" });
   }
 
   const orden = { celebracion: 0, recordatorio: 1, ayuda: 2 } as const;

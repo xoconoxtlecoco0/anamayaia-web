@@ -113,7 +113,7 @@ describe("borrador de rutina (RF-EJE-01)", () => {
     { id_ejercicio: "4", nombre: "Press", grupo: "hombros", equipo: "mancuernas", nivel: "intermedia" },
     { id_ejercicio: "5", nombre: "Plancha", grupo: "core", equipo: "sin equipo", nivel: "principiante" },
   ];
-  const base = { objetivo: "fuerza" as const, experiencia: "principiante" as const, dias: 3, minutos: 30, lugar_equipo: "en casa", adaptaciones: "" };
+  const base = { objetivo: "musculo" as const, experiencia: "principiante" as const, dias: 3, minutos: 30, lugar_equipo: "en casa", adaptaciones: "" };
 
   it("respeta el nivel y el equipo disponible", () => {
     const b = construirBorrador(base, catalogo);

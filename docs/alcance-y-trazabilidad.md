@@ -27,18 +27,21 @@ Estado de los requisitos funcionales de la ERS (F3-02) en esta versión. «Parci
 ## Ejercicio
 | Requisito | Estado | Nota |
 | --- | --- | --- |
-| RF-EJE-01 Rutina personalizada | Hecho | Borrador por reglas, con vista previa y confirmación. |
+| RF-EJE-01 Rutina personalizada | Hecho | Rutina semanal por reglas según objetivo (bajar grasa, músculo, subir de peso, mantenerse), días, minutos y equipo; vista previa y confirmación. |
 | RF-EJE-04 Registro de entrenamiento | Hecho | Series, repeticiones y carga opcional. |
 | RF-EJE-08 Historial | Hecho | |
-| RF-EJE-02, 03, 05, 06, 07 | Pendiente | Modificación rápida o conversacional, comparación y reprogramación. |
+| RF-EJE-02 Modificación | Parcial | Editor de la rutina por día (ejercicios, series, repeticiones y duración). |
+| RF-EJE-03, 05, 06, 07 | Pendiente | Modificación conversacional, comparación y reprogramación. |
 
 ## Alimentación
 | Requisito | Estado | Nota |
 | --- | --- | --- |
-| RF-ALI-01 Orientación general | Parcial | Aviso general; sin sugerencias personalizadas. |
+| RF-ALI-01 Orientación general | Hecho | Plan semanal orientativo de 3 a 5 comidas según objetivo y datos, a partir de un banco de platillos (sin IA y sin calorías). |
 | RF-ALI-02 Registro manual | Hecho | |
 | RF-ALI-09 Historial | Hecho | |
-| RF-ALI-03 a 08 | Pendiente | Las tablas de plan semanal ya existen en la base de datos. |
+| RF-ALI-03 a 08 | Parcial | Plan semanal editable y alimentos a evitar. Falta revisión del banco de platillos por un profesional de la nutrición. |
+
+> Cambio de alcance (2026-12-02): a petición del equipo, la aplicación ahora ofrece planes de alimentación para bajar grasa, ganar músculo o subir de peso. Los documentos de la ERS que dicen «sin dietas» deben actualizarse.
 
 ## Hábitos
 | Requisito | Estado | Nota |

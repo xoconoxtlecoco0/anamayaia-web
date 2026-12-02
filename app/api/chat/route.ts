@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { esquemaMensaje } from "@/lib/dominio/validacion";
 import { esInvitado } from "@/lib/dominio/invitado";
+import { detectarPlanes, type PlanSugerido } from "@/lib/dominio/planes";
 import { clasificarRiesgo, extraerTerminos, respuestaSegura } from "@/lib/dominio/seguridad-ia";
 import { filtrarRecursosRelevantes, terminosParaRecursos, type RecursoVideo } from "@/lib/dominio/recursos";
 import { ErrorIA, generarRespuesta } from "@/lib/ia/proveedor";
 import { construirPrompt, type FuenteRecuperada, type MensajePrevio } from "@/lib/ia/prompt";
-import { aTextoPlano, interpretarRespuesta, MENSAJE_NO_INTERPRETADA, respuestaDeSeguridad, type RespuestaEstructurada } from "@/lib/ia/respuesta";
+import { aTextoPlano, interpretarRespuesta, MENSAJE_NO_INTERPRETADA, respuestaDePlanes, respuestaDeSeguridad, type RespuestaEstructurada } from "@/lib/ia/respuesta";
 import { cargarContexto } from "@/lib/servidor/contexto";
 import { validarMemoria } from "@/lib/dominio/memoria";
 
@@ -77,6 +78,9 @@ export async function POST(req: NextRequest) {
     let recursos: RecursoVideo[] = [];
     let contextoUsado: string[] = [];
     const riesgo = clasificarRiesgo(mensaje);
+    // Si pide rutina o plan de alimentación, la aplicación ofrece crearlo (las solicitudes de riesgo no).
+    const planes: PlanSugerido[] = riesgo ? [] : detectarPlanes(mensaje);
+    const nombresPlanes = planes.map((p) => (p.tipo === "rutina" ? "una rutina de ejercicio" : "un plan de alimentación"));
 
     // Historial reciente de la misma conversación (máximo 6 mensajes) para dar coherencia.
     let historial: MensajePrevio[] = [];
@@ -118,13 +122,15 @@ export async function POST(req: NextRequest) {
       }
       // En una conversación temporal no se propone guardar recuerdos.
       const proponerMemoria = memoriaVigente && !temporal;
-      const prompt = construirPrompt(mensaje, fuentes, historial, { contextoPersonal: contexto, recuerdos, proponerMemoria });
+      const prompt = construirPrompt(mensaje, fuentes, historial, { contextoPersonal: contexto, recuerdos, proponerMemoria, planes: nombresPlanes });
       const titulos = fuentes.map((f) => f.titulo);
       estructura = interpretarRespuesta((await generarRespuesta(prompt)).texto, titulos);
       // Los modelos a veces devuelven un formato inválido: se reintenta una vez antes de rendirse.
       if (estructura.apertura === MENSAJE_NO_INTERPRETADA) {
         estructura = interpretarRespuesta((await generarRespuesta(prompt)).texto, titulos);
       }
+      // Pedir una rutina o una dieta nunca queda fuera de alcance, aunque el modelo lo marque así.
+      if (planes.length > 0 && estructura.fuera_de_alcance) estructura = respuestaDePlanes(nombresPlanes);
       // Fuera del alcance de bienestar no se muestran videos ni fuentes.
       if (estructura.fuera_de_alcance) { recursos = []; fuentes = []; }
       // Un recuerdo propuesto solo se acepta si cumple las reglas de seguridad de la memoria.
@@ -140,7 +146,7 @@ export async function POST(req: NextRequest) {
     // Conversación temporal: se responde sin guardar absolutamente nada (RF-IA-10).
     if (temporal) {
       return json({
-        respuesta: texto, estructura, recursos, contexto_usado: contextoUsado, fundamentada,
+        respuesta: texto, estructura, recursos, planes, contexto_usado: contextoUsado, fundamentada,
         citas: fundamentada ? fuentes.map((f) => ({ id_fuente: f.id_fuente, titulo: f.titulo, version: f.version })) : [],
         id_conversacion: null, temporal: true,
         aviso: "Conversación temporal: no se guardó.",
@@ -156,7 +162,7 @@ export async function POST(req: NextRequest) {
       idConv = nueva.id_conversacion as string;
     }
     const { error: errUsuario } = await db.from("mensajes").insert({ id_conversacion: idConv, emisor: "usuario", contenido: mensaje });
-    const estructuraGuardada = { ...estructura, recursos, contexto_usado: contextoUsado };
+    const estructuraGuardada = { ...estructura, recursos, planes, contexto_usado: contextoUsado };
     let { data: msgAsistente, error: errAsistente } = await db.from("mensajes")
       .insert({ id_conversacion: idConv, emisor: "asistente", contenido: texto, fundamentado: fundamentada, estructura: estructuraGuardada })
       .select("id_mensaje").single();
@@ -176,6 +182,7 @@ export async function POST(req: NextRequest) {
       respuesta: texto,
       estructura,
       recursos,
+      planes,
       contexto_usado: contextoUsado,
       fundamentada,
       citas: fundamentada ? fuentes.map((f) => ({ id_fuente: f.id_fuente, titulo: f.titulo, version: f.version })) : [],

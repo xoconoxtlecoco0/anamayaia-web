@@ -3,7 +3,7 @@
 Aplicación web de bienestar general para personas adultas: **ejercicio, alimentación y hábitos**, con un asistente de IA que no diagnostica ni sustituye a profesionales de la salud.
 Proyecto académico del TecNM San Juan del Río (Ingeniería en Sistemas Computacionales), construido con **tecnologías gratuitas o de código abierto**.
 
-> Estado: prototipo en desarrollo. No está desplegado ni verificado con usuarios reales. Las fuentes del asistente son borradores internos sin revisión clínica.
+> Estado: prototipo en desarrollo, publicado para demostración y aún no verificado con usuarios reales. Las fuentes del asistente son borradores internos sin revisión clínica.
 
 ## Tecnologías (todas gratuitas)
 
@@ -30,6 +30,7 @@ Requisitos: Node.js 20.9 o superior (se recomienda 22) y una cuenta gratuita de 
 2. **Crear un proyecto Supabase nuevo y dedicado** (plan Free) en <https://supabase.com>. En *SQL Editor* ejecuta, en orden:
    - `supabase/migrations/0001_esquema_inicial.sql`
    - `supabase/migrations/0002_datos_semilla.sql`
+   - y las siguientes en orden numérico, hasta `0007_planes_semanales.sql`
 
    En *Authentication → URL Configuration* agrega `http://localhost:3000` como URL permitida (y la URL de despliegue cuando exista).
 3. **Variables de entorno**: copia `.env.example` a `.env.local` y escribe la URL y la clave **anon/publishable** (*Project Settings → API*). Nunca uses la clave `service_role`.
@@ -65,7 +66,7 @@ Para volver a publicar: `npx vercel deploy --prod`.
 ```
 app/                 Pantallas (Next.js App Router)
   (publico)/         Ingreso, registro, recuperación y aviso de privacidad
-  (app)/             Inicio, evaluación, rutinas, entrenamientos, alimentación, hábitos, asistente, privacidad
+  (app)/             Inicio, evaluación, medidas, asistente, entrenamiento, alimentación, hábitos, privacidad
   api/chat/          API del asistente de IA (servidor)
 lib/dominio/         Lógica de negocio pura y probada (validación, hábitos, borrador de rutina, seguridad de IA)
 lib/ia/              Proveedor de IA intercambiable y construcción del prompt
@@ -84,7 +85,7 @@ docs/                Alcance y trazabilidad
 
 ## Pendientes conocidos
 
-Consulta `docs/alcance-y-trazabilidad.md` para ver qué requisitos de la ERS están hechos y cuáles faltan. Los principales: acceso con Google, planificación semanal de comidas, memoria de la IA, recordatorios, lectura sin conexión y auditoría de accesibilidad.
+Consulta `docs/alcance-y-trazabilidad.md` para ver qué requisitos de la ERS están hechos y cuáles faltan. Los principales: acceso con Google, revisión profesional de los platillos, recordatorios, lectura sin conexión y auditoría de accesibilidad.
 Antes de cualquier uso público también faltan: fuentes de conocimiento revisadas y autorizadas, pruebas de aislamiento con dos cuentas contra una base real y revisión legal del aviso de privacidad.
 
 ## Convenciones

@@ -26,7 +26,7 @@ async function contar(tabla: string): Promise<number> {
 
 const TARJETAS: { clave: keyof Conteos; etiqueta: string; icono: NombreIcono; clase: string; ruta: string }[] = [
   { clave: "rutinas", etiqueta: "Rutinas guardadas", icono: "rutinas", clase: "", ruta: "/rutinas" },
-  { clave: "sesiones", etiqueta: "Entrenamientos", icono: "entrenamientos", clase: "c2", ruta: "/entrenamientos" },
+  { clave: "sesiones", etiqueta: "Entrenamientos hechos", icono: "entrenamientos", clase: "c2", ruta: "/rutinas?vista=historial" },
   { clave: "comidas", etiqueta: "Comidas registradas", icono: "alimentacion", clase: "c3", ruta: "/alimentacion" },
   { clave: "habitos", etiqueta: "Hábitos creados", icono: "habitos", clase: "c4", ruta: "/habitos" },
 ];

@@ -10,6 +10,7 @@ import { Icono, Logo } from "@/components/Iconos";
 import { RespuestaAnaya, type Cita, type DatosRespuesta } from "@/components/asistente/RespuestaAnaya";
 import { NOMBRE_ASISTENTE, type AccionPropuesta, type RespuestaEstructurada } from "@/lib/ia/respuesta";
 import type { RecursoVideo } from "@/lib/dominio/recursos";
+import type { PlanSugerido } from "@/lib/dominio/planes";
 import { MAX_RECUERDOS, validarMemoria } from "@/lib/dominio/memoria";
 
 interface Mensaje {
@@ -24,9 +25,9 @@ interface Conversacion { id_conversacion: string; titulo: string | null }
 
 const PREGUNTAS_INICIALES = [
   "Quiero dormir mejor, ¿por dónde empiezo?",
-  "Dame una rutina corta para hacer en casa",
+  "Hazme una rutina para ganar masa muscular",
+  "Quiero un plan de alimentación para bajar grasa",
   "¿Cómo creo un hábito que sí mantenga?",
-  "Ideas para comer con más variedad",
 ];
 
 // Asistente de IA con fuentes (RF-IA-01, RF-IA-03, RF-IA-04, RF-IA-09, RF-IA-12).
@@ -73,7 +74,7 @@ export default function Asistente() {
     if (err) return setError("No se pudo cargar la conversación.");
     type Fila = {
       id_mensaje: string; emisor: "usuario" | "asistente"; contenido: string; fundamentado: boolean;
-      estructura: (RespuestaEstructurada & { recursos?: RecursoVideo[]; contexto_usado?: string[] }) | null;
+      estructura: (RespuestaEstructurada & { recursos?: RecursoVideo[]; contexto_usado?: string[]; planes?: PlanSugerido[] }) | null;
       citas_mensajes: { fuentes_conocimiento: Cita | null }[];
     };
     setMensajes(((data ?? []) as unknown as Fila[]).map((m) => {
@@ -81,7 +82,7 @@ export default function Asistente() {
       return {
         id: m.id_mensaje, emisor: m.emisor, texto: m.contenido, fundamentado: m.fundamentado, citas,
         datos: m.estructura
-          ? { estructura: m.estructura, recursos: m.estructura.recursos ?? [], contexto_usado: m.estructura.contexto_usado ?? [], citas, fundamentada: m.fundamentado }
+          ? { estructura: m.estructura, recursos: m.estructura.recursos ?? [], contexto_usado: m.estructura.contexto_usado ?? [], citas, fundamentada: m.fundamentado, planes: m.estructura.planes ?? [] }
           : undefined,
       };
     }));
@@ -112,7 +113,7 @@ export default function Asistente() {
       const citas: Cita[] = cuerpo.citas ?? [];
       setMensajes((prev) => [...prev, {
         id: `a-${Date.now()}`, emisor: "asistente", texto: cuerpo.respuesta, fundamentado: cuerpo.fundamentada, citas,
-        datos: { estructura: cuerpo.estructura, recursos: cuerpo.recursos ?? [], contexto_usado: cuerpo.contexto_usado ?? [], citas, fundamentada: cuerpo.fundamentada },
+        datos: { estructura: cuerpo.estructura, recursos: cuerpo.recursos ?? [], contexto_usado: cuerpo.contexto_usado ?? [], citas, fundamentada: cuerpo.fundamentada, planes: cuerpo.planes ?? [] },
       }]);
       if (!temporal) {
         if (!activa) setActiva(cuerpo.id_conversacion);

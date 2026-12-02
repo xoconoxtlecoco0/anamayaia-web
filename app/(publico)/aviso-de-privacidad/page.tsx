@@ -14,7 +14,7 @@ export default function AvisoPrivacidad() {
       <h2>Qué datos guardamos</h2>
       <p>
         Tu correo, tu rango de edad (nunca tu fecha de nacimiento), las respuestas de tu evaluación inicial y lo que decidas registrar:
-        rutinas, entrenamientos, comidas y hábitos. De forma opcional puedes registrar tu sexo, estatura y peso para que las recomendaciones se adapten a ti: son datos de salud, solo tú los ves y puedes borrarlos cuando quieras. No solicitamos diagnósticos ni datos clínicos.
+        rutinas, entrenamientos, planes de alimentación, comidas y hábitos. De forma opcional puedes registrar tu sexo, estatura y peso para que las recomendaciones se adapten a ti: son datos de salud, solo tú los ves y puedes borrarlos cuando quieras. No solicitamos diagnósticos ni datos clínicos.
       </p>
       <h2>Para qué los usamos</h2>
       <p>Únicamente para mostrarte tu información y personalizar la orientación de bienestar general. No vendemos ni compartimos tus datos.</p>

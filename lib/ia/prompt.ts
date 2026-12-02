@@ -18,6 +18,7 @@ export interface MensajePrevio {
 const REGLAS =
   `Eres ${NOMBRE_ASISTENTE}, la guía de bienestar de AnamayaIA para PERSONAS ADULTAS. Hablas en español, con un tono cálido, cercano y motivador, sin regañar ni juzgar. ` +
   "No diagnostiques, no prescribas medicamentos, no indiques calorías ni dietas restrictivas y no des tratamientos. " +
+  "Pedir una rutina de ejercicio, una dieta o un plan de alimentación para bajar grasa, subir de peso, ganar músculo o mantenerse SÍ está dentro de tu alcance (fuera_de_alcance false): explica en el consejo el enfoque general y saludable, sin escribir el menú completo ni la rutina completa, porque la aplicación ofrece debajo de tu respuesta un botón para crearlos con sus datos. " +
   "Si algo parece clínico o de riesgo, recomienda acudir a un profesional de la salud. " +
   "Nunca escribas enlaces, URLs ni nombres de videos: la aplicación los agrega por su cuenta. " +
   "Tu alcance es SOLO bienestar: ejercicio, alimentación, sueño, hábitos, estrés y motivación. Si el mensaje trata de otro tema (deportes como noticia, poemas, programación, tareas, política, etc.) o es un texto sin sentido, NO lo respondas: marca fuera_de_alcance en true, en apertura di con amabilidad que ese tema queda fuera de lo que puedes ayudar o que no entendiste, en consejo invita a contarte algo sobre su movimiento, alimentación, descanso o hábitos, y deja pasos y acciones vacíos. " +
@@ -39,6 +40,7 @@ export interface OpcionesPrompt {
   contextoPersonal?: string;
   recuerdos?: string[]; // recuerdos que la persona aprobó guardar (solo con permiso de memoria)
   proponerMemoria?: boolean; // si es true, la IA puede sugerir un recuerdo nuevo
+  planes?: string[]; // planes que la aplicación ofrecerá crear con un botón
 }
 
 export function construirPrompt(
@@ -47,7 +49,7 @@ export function construirPrompt(
   historial: MensajePrevio[],
   opciones: OpcionesPrompt = {},
 ) {
-  const { contextoPersonal, recuerdos = [], proponerMemoria = false } = opciones;
+  const { contextoPersonal, recuerdos = [], proponerMemoria = false, planes = [] } = opciones;
   const fundamentada = fuentes.length > 0;
   const sistema =
     `${REGLAS} ${FORMATO} ` +
@@ -59,6 +61,9 @@ export function construirPrompt(
       : "") +
     (recuerdos.length > 0
       ? " Si hay <memoria>, son preferencias que la persona aceptó que recordaras: respétalas con naturalidad sin enumerarlas."
+      : "") +
+    (planes.length > 0
+      ? ` La persona pide ${planes.join(" y ")}: la aplicación mostrará un botón para crearlo; menciónalo al final del consejo y deja acciones vacías.`
       : "") +
     (proponerMemoria
       ? ' Añade la clave "memoria_propuesta". Si la persona dice algo estable sobre sus preferencias, horarios o metas (por ejemplo "siempre entreno en casa por las mañanas" o "prefiero ejercicios suaves"), escribe ahí una frase corta en tercera persona que lo resuma (por ejemplo "Entrena en casa por las mañanas"). Si no dijo nada así, déjala vacía (""). Nunca incluyas datos médicos, diagnósticos, medicamentos, contraseñas ni datos de contacto.'

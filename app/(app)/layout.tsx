@@ -13,11 +13,10 @@ const SECCIONES: { ruta: string; etiqueta: string; icono: NombreIcono }[] = [
   { ruta: "/inicio", etiqueta: "Inicio", icono: "inicio" },
   { ruta: "/evaluacion", etiqueta: "Evaluación", icono: "evaluacion" },
   { ruta: "/medidas", etiqueta: "Mis medidas", icono: "usuario" },
-  { ruta: "/rutinas", etiqueta: "Rutinas", icono: "rutinas" },
-  { ruta: "/entrenamientos", etiqueta: "Entrenamientos", icono: "entrenamientos" },
+  { ruta: "/asistente", etiqueta: "Asistente", icono: "asistente" },
+  { ruta: "/rutinas", etiqueta: "Entrenamiento", icono: "entrenamientos" },
   { ruta: "/alimentacion", etiqueta: "Alimentación", icono: "alimentacion" },
   { ruta: "/habitos", etiqueta: "Hábitos", icono: "habitos" },
-  { ruta: "/asistente", etiqueta: "Asistente", icono: "asistente" },
   { ruta: "/privacidad", etiqueta: "Privacidad", icono: "privacidad" },
 ];
 

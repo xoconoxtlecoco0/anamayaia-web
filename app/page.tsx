@@ -25,7 +25,7 @@ export default function Portada() {
               <h1 id="titulo-hero" style={{ marginTop: "1rem" }}>Muévete mejor, come con calma y crea <span>hábitos que duran</span>.</h1>
               <p className="lead">
                 AnamayaIA reúne tus rutinas, tu alimentación y tus hábitos en un solo lugar, con un asistente de IA que responde con fuentes y
-                respeta tus límites. Sin presiones y sin dietas.
+                respeta tus límites. Sin presiones y sin dietas extremas.
               </p>
               <BotonesAcceso grande />
               <div className="insignias">
@@ -70,12 +70,12 @@ export default function Portada() {
               <article className="caracteristica">
                 <div className="icono-caja"><Icono nombre="entrenamientos" tam={26} /></div>
                 <h3>Ejercicio a tu medida</h3>
-                <p className="suave">Cuéntanos tu tiempo y tu equipo y te proponemos un borrador de rutina que tú revisas y confirmas. Registra series, repeticiones y carga.</p>
+                <p className="suave">Con tu objetivo, tu tiempo y tu equipo te proponemos la rutina de la semana, que tú revisas y editas. Registra series, repeticiones y carga.</p>
               </article>
               <article className="caracteristica">
                 <div className="icono-caja c2"><Icono nombre="alimentacion" tam={26} /></div>
                 <h3>Alimentación consciente</h3>
-                <p className="suave">Una bitácora sencilla para observar cómo comes. Sin conteo obligatorio de calorías y sin dietas restrictivas.</p>
+                <p className="suave">Un plan de comidas para tu semana y una bitácora sencilla. Sin contar calorías y sin dietas restrictivas.</p>
               </article>
               <article className="caracteristica">
                 <div className="icono-caja c3"><Icono nombre="habitos" tam={26} /></div>

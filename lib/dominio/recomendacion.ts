@@ -13,7 +13,7 @@ export function recomendarModulo(objetivo: Objetivo, habitoInicial?: string, asp
     return { ruta: "/habitos", modulo: "Hábitos", motivo: "Indicaste que quieres empezar por un hábito." };
   }
   if (objetivo === "fuerza" || objetivo === "condicion") {
-    return { ruta: "/rutinas", modulo: "Rutinas", motivo: "Tu objetivo principal está relacionado con el ejercicio." };
+    return { ruta: "/rutinas", modulo: "Entrenamiento", motivo: "Tu objetivo principal está relacionado con el ejercicio." };
   }
   if (aspectoAlimentacion && aspectoAlimentacion !== "") {
     return { ruta: "/alimentacion", modulo: "Alimentación", motivo: "Indicaste un aspecto de alimentación que quieres mejorar." };

@@ -129,6 +129,16 @@ export function aTextoPlano(r: RespuestaEstructurada): string {
   return partes.join("\n");
 }
 
+// Respuesta fija cuando la persona pide un plan y el modelo no supo contestar.
+export function respuestaDePlanes(nombres: string[]): RespuestaEstructurada {
+  return {
+    apertura: "¡Claro! Con gusto te ayudo a organizarlo.",
+    consejo: `Puedo prepararte ${nombres.join(" y ")} a partir de tu objetivo y tus datos. Pulsa el botón de abajo, revisa la propuesta y guárdala solo si te convence.`,
+    idea_central: "", pasos: [], acciones: [], memoria_propuesta: "", requiere_profesional: false, fuera_de_alcance: false,
+    preguntas_sugeridas: ["¿Cómo empiezo sin exigirme de más?", "¿Cómo mantengo la constancia?"],
+  };
+}
+
 // Respuesta estructurada para los mensajes de seguridad (no pasan por el modelo).
 export function respuestaDeSeguridad(texto: string): RespuestaEstructurada {
   return {

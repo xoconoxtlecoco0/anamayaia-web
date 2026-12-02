@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Icono, Logo } from "@/components/Iconos";
 import { VideoRecurso } from "@/components/asistente/VideoRecurso";
 import { NOMBRE_ASISTENTE, type AccionPropuesta, type RespuestaEstructurada } from "@/lib/ia/respuesta";
 import type { RecursoVideo } from "@/lib/dominio/recursos";
 import { resumenFuentes } from "@/lib/dominio/fuentes";
+import { etiquetaObjetivo, type PlanSugerido } from "@/lib/dominio/planes";
 
 export interface Cita { titulo: string; version: string }
 
@@ -15,6 +17,7 @@ export interface DatosRespuesta {
   contexto_usado: string[];
   citas: Cita[];
   fundamentada: boolean;
+  planes?: PlanSugerido[];
 }
 
 // Respuesta de la guía: tarjetas claras en lugar de un muro de texto.
@@ -73,6 +76,19 @@ export function RespuestaAnaya({
             ))}
           </ul>
         </section>
+      )}
+
+      {datos.planes && datos.planes.length > 0 && (
+        <div className="acciones">
+          <p style={{ margin: "0 0 6px" }}>Puedo armarlo con tus datos. Lo revisas antes de guardarlo:</p>
+          {datos.planes.map((p) => (
+            <Link key={p.tipo} className="boton" href={`${p.tipo === "rutina" ? "/rutinas" : "/alimentacion"}?crear=1${p.objetivo ? `&objetivo=${p.objetivo}` : ""}`}>
+              <Icono nombre={p.tipo === "rutina" ? "entrenamientos" : "alimentacion"} tam={18} />
+              {p.tipo === "rutina" ? "Crear mi rutina" : "Crear mi plan de alimentación"}
+              {p.objetivo ? ` (${etiquetaObjetivo(p.objetivo).toLowerCase()})` : ""}
+            </Link>
+          ))}
+        </div>
       )}
 
       {e.acciones.length > 0 && (
