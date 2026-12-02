@@ -31,7 +31,6 @@ export default function Portada() {
               <div className="insignias">
                 <span className="insignia"><Icono nombre="candado" tam={14} /> Tus datos son tuyos</span>
                 <span className="insignia"><Icono nombre="privacidad" tam={14} /> Solo para mayores de 18</span>
-                <span className="insignia"><Icono nombre="check" tam={14} /> Gratis y de código abierto</span>
               </div>
             </div>
 
