@@ -15,8 +15,8 @@ Supabase Free **no incluye respaldos automáticos**, así que AnamayaIA los hace
 
 El flujo [`respaldo.yml`](../.github/workflows/respaldo.yml) se ejecuta cada domingo (y se puede lanzar a mano desde la pestaña *Actions*):
 
-1. **Respaldar**: copia el esquema `public` (tablas, políticas de seguridad, funciones y datos) y las cuentas (`auth.users`, `auth.identities`), las cifra con AES-256 y las guarda como archivo del flujo durante 90 días.
-2. **Probar la restauración**: descarga ese respaldo, lo descifra y lo restaura en una base PostgreSQL temporal vacía. Después comprueba que existen las 26 tablas, que conservan la seguridad por fila (RLS), que están las políticas y funciones, y que el catálogo, las fuentes, los videos, los perfiles y las cuentas se recuperaron. Si algo falla, el flujo se pone en rojo.
+1. **Respaldar**: copia los esquemas `public` y `privado` (tablas, políticas de seguridad, funciones, disparadores y datos) y las cuentas (`auth.users`, `auth.identities`), las cifra con AES-256 y las guarda como archivo del flujo durante 90 días.
+2. **Probar la restauración**: descarga ese respaldo, lo descifra y lo restaura en una base PostgreSQL temporal vacía. Después comprueba que existen las 26 tablas, que conservan la seguridad por fila (RLS), que están las políticas y funciones, y que el catálogo, las fuentes, los videos, los perfiles y las cuentas se recuperaron. Por último compara filas, tablas, políticas, funciones y disparadores con los de la base original: deben ser idénticos. Si algo falla, el flujo se pone en rojo.
 
 Así un respaldo no es solo «un archivo guardado»: cada semana se demuestra que **se puede restaurar**.
 
@@ -26,7 +26,7 @@ Los secretos los escribe una persona del equipo directamente en GitHub; nadie m�
 
 1. **Cadena de conexión.** En Supabase: *Project Settings → Database → Connection string → Session pooler* (puerto 5432). Copia la cadena y reemplaza `[YOUR-PASSWORD]` por la contraseña de la base (si tiene símbolos como `@` o `#`, escríbelos codificados: `%40`, `%23`). Se usa el *pooler* porque los servidores de GitHub no tienen IPv6.
 2. **Frase de cifrado.** Inventa una frase larga y aleatoria (20 caracteres o más) y guárdala también en un lugar seguro **fuera de GitHub**: sin ella el respaldo no se puede abrir.
-3. **Guardar los secretos.** Desde una terminal en la carpeta del proyecto (cada comando pide el valor sin mostrarlo):
+3. **Guardar los secretos.** La forma más segura es el asistente `node scripts/respaldo/guardar-secretos.mjs`, que solo pide la contraseña y genera la frase. Como alternativa, a mano (cada comando pide el valor sin mostrarlo):
 
    ```powershell
    gh secret set SUPABASE_DB_URL

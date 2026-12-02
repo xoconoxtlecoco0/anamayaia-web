@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Respaldo cifrado de la base de datos de AnamayaIA (Supabase).
 # Genera "respaldo-FECHA.tar.gz.gpg" con:
-#   - public.dump : esquema y datos de la aplicación (tablas, políticas RLS, funciones y datos)
+#   - public.dump : esquemas public y privado de la aplicación (tablas, políticas RLS, funciones, disparadores y datos)
 #   - auth.dump   : cuentas (auth.users y auth.identities) para poder conservar los inicios de sesión
 # El archivo se cifra con AES-256 porque contiene datos personales y de salud.
 #
@@ -20,20 +20,15 @@ trap 'rm -rf "$trabajo"' EXIT
 echo "== Cliente: $(pg_dump --version)"
 echo "== Servidor: $(psql "$SUPABASE_DB_URL" -Atc 'show server_version')"
 
-echo "== Volcado del esquema public"
-pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --format=custom --file="$trabajo/public.dump"
+echo "== Volcado de la aplicación (esquemas public y privado)"
+pg_dump "$SUPABASE_DB_URL" --schema=public --schema=privado --no-owner --format=custom --file="$trabajo/public.dump"
 
 echo "== Volcado de las cuentas (auth.users y auth.identities)"
 pg_dump "$SUPABASE_DB_URL" --table=auth.users --table=auth.identities --no-owner --format=custom --file="$trabajo/auth.dump"
 
 echo "== Conteos de referencia"
-psql "$SUPABASE_DB_URL" -At -F ' = ' -c "
-  select 'cuentas', count(*) from auth.users
-  union all select 'perfiles', count(*) from public.perfiles_usuario
-  union all select 'rutinas', count(*) from public.rutinas
-  union all select 'habitos', count(*) from public.habitos
-  union all select 'sesiones', count(*) from public.sesiones_ejercicio
-  union all select 'conversaciones', count(*) from public.conversaciones;" | tee "$trabajo/conteos.txt"
+aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -f "$aqui/conteos.sql" | sort | tee "$trabajo/conteos.txt"
 
 tar -C "$trabajo" -czf "$trabajo/respaldo.tar.gz" public.dump auth.dump conteos.txt
 

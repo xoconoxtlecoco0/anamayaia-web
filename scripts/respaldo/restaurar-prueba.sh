@@ -29,6 +29,8 @@ do $$ begin
   create role supabase_admin nologin; exception when duplicate_object then null; end $$;
 do $$ begin
   create role supabase_auth_admin nologin; exception when duplicate_object then null; end $$;
+do $$ begin
+  create role dashboard_user nologin; exception when duplicate_object then null; end $$;
 create schema if not exists auth;
 create extension if not exists pgcrypto;
 create extension if not exists vector;
@@ -43,4 +45,11 @@ pg_restore --no-owner --dbname="$PGDATABASE" "$trabajo/public.dump" || echo "(av
 
 echo "== Verificando que lo restaurado es utilizable"
 psql -v ON_ERROR_STOP=1 -f "$aqui/verificar.sql"
+
+echo "== Comparando lo restaurado con la base original (deben coincidir)"
+psql -v ON_ERROR_STOP=1 -At -f "$aqui/conteos.sql" | sort > "$trabajo/conteos_restaurados.txt"
+if ! diff "$trabajo/conteos.txt" "$trabajo/conteos_restaurados.txt"; then
+  echo "FALLA: la base restaurada no coincide con la original (< original, > restaurada)"; exit 1
+fi
+echo "Coinciden todos los conteos:"; cat "$trabajo/conteos_restaurados.txt"
 echo "== ENSAYO DE RESTAURACIÓN CORRECTO"
