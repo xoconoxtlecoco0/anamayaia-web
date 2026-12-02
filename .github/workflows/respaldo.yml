@@ -25,6 +25,8 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-client-17
+          # Se usa siempre el cliente 17 (el equipo de GitHub trae también versiones más nuevas).
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - name: Crear el respaldo cifrado
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -69,6 +71,8 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-client-17
+          # Se usa siempre el cliente 17 (el equipo de GitHub trae también versiones más nuevas).
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with:
           name: respaldo-bd
