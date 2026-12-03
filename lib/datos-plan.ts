@@ -33,3 +33,8 @@ export async function cargarDatosPersona(): Promise<DatosPersona> {
 }
 
 export const diaDeHoy = () => ((new Date().getDay() + 6) % 7) + 1; // 1 = lunes
+
+// Quita de la dirección lo que traía el botón del chat (?crear=1…), para que al recargar se vea lo guardado.
+export function limpiarDireccion() {
+  if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+}

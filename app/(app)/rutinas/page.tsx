@@ -11,7 +11,7 @@ import { Historial } from "@/components/rutinas/Historial";
 import { RegistroDia, type Registro } from "@/components/rutinas/RegistroDia";
 import { SemanaRutina } from "@/components/rutinas/SemanaRutina";
 import type { Ejercicio, RutinaEditable } from "@/components/rutinas/tipos";
-import { cargarDatosPersona, diaDeHoy, type DatosPersona } from "@/lib/datos-plan";
+import { cargarDatosPersona, diaDeHoy, limpiarDireccion, type DatosPersona } from "@/lib/datos-plan";
 import { construirBorrador, type Borrador } from "@/lib/dominio/borrador-rutina";
 import { DIAS_SEMANA } from "@/lib/dominio/constantes";
 import { indiceMasa, leerObjetivo, objetivoDesdeEvaluacion, OBJETIVOS_PLAN, type ObjetivoPlan } from "@/lib/dominio/planes";
@@ -149,6 +149,7 @@ export default function Entrenamiento() {
           throw e2;
         }
       }
+      limpiarDireccion();
       setElegida(id); setBorrador(null); setPanel("ninguno"); setInfo("Rutina guardada.");
       await cargar();
     } catch (ex) {
@@ -227,7 +228,7 @@ export default function Entrenamiento() {
               <label htmlFor="g-equipo">¿Dónde entrenas y con qué equipo?</label>
               <input id="g-equipo" value={equipo} onChange={(e) => setEquipo(e.target.value)} placeholder="Ej.: en casa con mancuernas, o en gimnasio" />
               <button type="submit" disabled={catalogo.length === 0}>Generar rutina</button>
-              <button type="button" className="secundario" onClick={() => setPanel("ninguno")}>Cancelar</button>
+              <button type="button" className="secundario" onClick={() => { limpiarDireccion(); setPanel("ninguno"); }}>Cancelar</button>
             </form>
           )}
 
@@ -241,7 +242,7 @@ export default function Entrenamiento() {
               <button disabled={guardando} onClick={() => guardar(borrador)}>{guardando ? "Guardando…" : "Guardar rutina"}</button>
               <button className="secundario" onClick={() => { setEdicion(borrador); setBorrador(null); setPanel("editar"); }}>Ajustar ejercicios</button>
               <button className="secundario" onClick={() => setBorrador(null)}>Cambiar datos</button>
-              <button className="peligro" onClick={() => { setBorrador(null); setPanel("ninguno"); }}>Descartar</button>
+              <button className="peligro" onClick={() => { limpiarDireccion(); setBorrador(null); setPanel("ninguno"); }}>Descartar</button>
             </section>
           )}
 

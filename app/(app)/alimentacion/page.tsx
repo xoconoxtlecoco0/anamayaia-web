@@ -8,7 +8,7 @@ import { Alerta } from "@/components/Alerta";
 import { Pestanas } from "@/components/Pestanas";
 import { Bitacora } from "@/components/alimentacion/Bitacora";
 import { VistaPlan, type ComidaVista } from "@/components/alimentacion/VistaPlan";
-import { cargarDatosPersona, diaDeHoy, type DatosPersona } from "@/lib/datos-plan";
+import { cargarDatosPersona, diaDeHoy, limpiarDireccion, type DatosPersona } from "@/lib/datos-plan";
 import { fechaLocal } from "@/lib/dominio/fechas";
 import { etiquetaObjetivo, leerObjetivo, objetivoDesdeEvaluacion, OBJETIVOS_PLAN, type ObjetivoPlan } from "@/lib/dominio/planes";
 import {
@@ -95,6 +95,7 @@ export default function Alimentacion() {
         throw e2;
       }
       await cliente.from("planes_alimentarios").update({ estado: "archivado" }).eq("estado", "activo").neq("id_plan", data.id_plan);
+      limpiarDireccion();
       setBorrador(null); setCreando(false); setInfo("Plan guardado.");
       await cargar();
     } catch (ex) {
@@ -174,7 +175,7 @@ export default function Alimentacion() {
                 ))}
               </fieldset>
               <button type="submit">Generar mi plan</button>
-              <button type="button" className="secundario" onClick={() => { setCreando(false); limpiarMensajes(); }}>Cancelar</button>
+              <button type="button" className="secundario" onClick={() => { limpiarDireccion(); setCreando(false); limpiarMensajes(); }}>Cancelar</button>
             </form>
           )}
 
@@ -187,7 +188,7 @@ export default function Alimentacion() {
               <ul className="indicaciones">{borrador.indicaciones.map((i) => <li key={i}>{i}</li>)}</ul>
               <button disabled={guardando} onClick={guardar}>{guardando ? "Guardando…" : "Guardar plan"}</button>
               <button className="secundario" onClick={() => setBorrador(null)}>Cambiar datos</button>
-              <button className="peligro" onClick={() => { setBorrador(null); setCreando(false); }}>Descartar</button>
+              <button className="peligro" onClick={() => { limpiarDireccion(); setBorrador(null); setCreando(false); }}>Descartar</button>
             </section>
           )}
 
